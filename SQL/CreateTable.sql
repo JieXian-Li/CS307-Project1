@@ -1,0 +1,100 @@
+DROP TABLE IF EXISTS recipe_favorites     CASCADE;
+DROP TABLE IF EXISTS recipe_keywords      CASCADE;
+DROP TABLE IF EXISTS recipe_ingredients   CASCADE;
+DROP TABLE IF EXISTS recipe_nutrition     CASCADE;
+DROP TABLE IF EXISTS recipe_statistics    CASCADE;
+DROP TABLE IF EXISTS recipe_descriptions  CASCADE;
+DROP TABLE IF EXISTS recipe_favorite      CASCADE;
+DROP TABLE IF EXISTS recipe_times         CASCADE;
+DROP TABLE IF EXISTS reviews              CASCADE;
+DROP TABLE IF EXISTS user_follows         CASCADE;
+DROP TABLE IF EXISTS recipes              CASCADE;
+DROP TABLE IF EXISTS users                CASCADE;
+
+create table USERS(
+    AuthorId integer primary key,
+    AuthorName varchar not null ,
+    Gender varchar not null ,
+    age integer check( (age is not null)and (age>=0))
+);
+
+create table USER_FOLLOWS(
+    AuthorId integer primary key ,
+    FollowerId integer ,
+    Followers integer,
+    FollowingUsers varchar,
+    Following integer,
+    foreign key (AuthorId) references USERS (AuthorId)
+);
+
+create table RECIPES (
+    RecipeId integer primary key ,
+    Name varchar not null ,
+    AuthorId integer,
+    foreign key (AuthorId) references USERS(AuthorId)
+);
+
+create table RECIPE_FAVORITE(
+    RecipeId integer primary key ,
+    FavoriteUsers varchar,
+    foreign key (RecipeId) references RECIPES(RecipeId)
+);
+
+create table RECIPE_KEYWORDS(
+    RecipeId integer primary key ,
+    RecipeIngrediantParts varchar not null ,
+    foreign key (RecipeId) references RECIPES(RecipeId)
+);
+
+create table RECIPE_NUTRITION(
+    RecipeId integer primary key ,
+    Calories numeric not null ,
+    FatContent numeric not null ,
+    SaturatedFatContent numeric  check ( (SaturatedFatContent<=FatContent) and (SaturatedFatContent is not null) ),
+    CholesterolContent numeric not null ,
+    SodiumContent numeric not null ,
+    CarbohydrateContent numeric not null ,
+    FiberContent numeric not null ,
+    SugarContent numeric not null ,
+    ProteinContent numeric not null ,
+    foreign key (RecipeId) references RECIPES(RecipeId)
+);
+
+create table RECIPE_STATISTICS (
+    RecipeId integer primary key,
+    AggregatedRating numeric ,
+    ReviewCount integer ,
+    foreign key (RecipeId) references RECIPES(RecipeId)
+);
+
+create table RECIPE_DESCRIPTIONS(
+    RecipeId integer primary key ,
+    Description varchar ,
+    RecipeInstrutions varchar not null ,
+    RecipeServings integer not null ,
+    RecipeYields numeric not null ,
+    RecipeCategory varchar not null ,
+    foreign key (RecipeId) references RECIPES(RecipeId)
+);
+
+create table RECIPE_TIMES(
+    RecipeId integer primary key ,
+    CookTime numeric not null ,
+    PrepTime numeric not null ,
+    TotilTime numeric not null ,
+    DataPublished date not null ,
+    foreign key (RecipeId) references RECIPES(RecipeId)
+);
+
+create table REVIEWS(
+    ReviewId integer primary key ,
+    RecipeId integer not null ,
+    AuthorId integer not null ,
+    Rating numeric not null ,
+    Review varchar ,
+    DataSubmitted date not null ,
+    DataModified date not null ,
+    Likes integer not null ,
+    foreign key (RecipeId) references RECIPES(RecipeId),
+    foreign key (AuthorId) references USERS(AuthorId)
+);
