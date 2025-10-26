@@ -7,24 +7,32 @@ DROP TABLE IF EXISTS recipe_descriptions  CASCADE;
 DROP TABLE IF EXISTS recipe_favorite      CASCADE;
 DROP TABLE IF EXISTS recipe_times         CASCADE;
 DROP TABLE IF EXISTS reviews              CASCADE;
-DROP TABLE IF EXISTS user_follows         CASCADE;
 DROP TABLE IF EXISTS recipes              CASCADE;
 DROP TABLE IF EXISTS users                CASCADE;
+DROP TABLE IF EXISTS user_likes_reviews  CASCADE;
+DROP TABLE IF EXISTS user_followers      CASCADE;
+DROP TABLE IF EXISTS user_following      CASCADE;
+
 
 create table USERS(
     AuthorId integer primary key,
     AuthorName varchar not null ,
     Gender varchar not null ,
-    age integer check( (age is not null)and (age>=0))
+    Age integer check( (Age is not null)and (Age>=0)),
+    Followers integer,
+    Following integer
 );
 
-create table USER_FOLLOWS(
+create table USER_FOllOWING(
     AuthorId integer primary key ,
-    FollowerId integer ,
-    Followers integer,
-    FollowingUsers varchar,
-    Following integer,
-    foreign key (AuthorId) references USERS (AuthorId)
+    FollowingId integer  ,
+    foreign key (AuthorId) references USERS(AuthorId)
+);
+
+create table USER_FOLLOWERS(
+    AuthorId integer primary key ,
+    FollowerId integer  ,
+    foreign key (AuthorId) references USERS(AuthorId)
 );
 
 create table RECIPES (
@@ -36,7 +44,7 @@ create table RECIPES (
 
 create table RECIPE_FAVORITE(
     RecipeId integer primary key ,
-    FavoriteUsers varchar,
+    FavoriteUsers integer,
     foreign key (RecipeId) references RECIPES(RecipeId)
 );
 
@@ -94,7 +102,14 @@ create table REVIEWS(
     Review varchar ,
     DataSubmitted date not null ,
     DataModified date not null ,
-    Likes integer not null ,
     foreign key (RecipeId) references RECIPES(RecipeId),
     foreign key (AuthorId) references USERS(AuthorId)
 );
+
+create table USER_LIKES_REVIEWS(
+    ReviewId integer primary key ,
+    LikeReviewAuthor integer ,
+    foreign key (ReviewId) references REVIEWS(ReviewId)
+);
+
+

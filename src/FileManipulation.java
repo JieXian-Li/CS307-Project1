@@ -57,7 +57,6 @@ public class FileManipulation implements DataManipulation {
         } catch (IOException e) {
             e.printStackTrace();
         }
-
         for (Map.Entry<String, Integer> entry : continentCount.entrySet()) {
             sb.append(entry.getKey())
                     .append("\t")
