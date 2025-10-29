@@ -24,15 +24,17 @@ create table USERS(
 );
 
 create table USER_FOllOWING(
-    AuthorId integer primary key ,
+    AuthorId integer  ,
     FollowingId integer  ,
-    foreign key (AuthorId) references USERS(AuthorId)
+    foreign key (AuthorId) references USERS(AuthorId),
+    primary key (AuthorId,FollowingId)
 );
 
 create table USER_FOLLOWERS(
-    AuthorId integer primary key ,
+    AuthorId integer  ,
     FollowerId integer  ,
-    foreign key (AuthorId) references USERS(AuthorId)
+    foreign key (AuthorId) references USERS(AuthorId),
+    primary key (AuthorId,FollowerId)
 );
 
 create table RECIPES (
@@ -43,9 +45,10 @@ create table RECIPES (
 );
 
 create table RECIPE_FAVORITE(
-    RecipeId integer primary key ,
+    RecipeId integer ,
     FavoriteUsers integer,
-    foreign key (RecipeId) references RECIPES(RecipeId)
+    foreign key (RecipeId) references RECIPES(RecipeId),
+    primary key (RecipeId,FavoriteUsers)
 );
 
 create table RECIPE_KEYWORDS(
@@ -107,9 +110,12 @@ create table REVIEWS(
 );
 
 create table USER_LIKES_REVIEWS(
-    ReviewId integer primary key ,
+    ReviewId integer ,
     LikeReviewAuthor integer ,
-    foreign key (ReviewId) references REVIEWS(ReviewId)
+    foreign key (ReviewId) references REVIEWS(ReviewId),
+    primary key (ReviewId,LikeReviewAuthor)
 );
+
+
 
 
