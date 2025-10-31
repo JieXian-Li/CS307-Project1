@@ -2,8 +2,8 @@
 // 点击装订区域中的 <icon src="AllIcons.Actions.Execute"/> 图标。
 public class Main {
     public static void main(String[] args) {
-        String line = "7.0";
-        String columns2 =line.substring(0,3);
-        System.out.println(columns2);
+        String line = ",,";
+        String[] a = line.split(",",-1);
+        System.out.println(a.length);
     }
 }
