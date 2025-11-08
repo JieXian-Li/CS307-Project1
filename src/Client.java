@@ -12,6 +12,7 @@ public class Client {
         } catch (IllegalArgumentException e) {
             System.err.println(e.getMessage());
         }
+
     }
 }
 
