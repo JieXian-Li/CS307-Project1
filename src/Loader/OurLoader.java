@@ -313,6 +313,7 @@ public class OurLoader {
                     line = strHolder+line;
                 }
                 try {
+                    Likes = new String[1];
                     String[] columns2 = line.split("\"\"\"");
                     String[] columns3 = columns2[0].split(",\"");
                     if (columns3.length == 1) {
@@ -465,6 +466,7 @@ public class OurLoader {
         }
     }
     private static void readofrecipes(String csvPaths) {
+        Set<Integer> seen = new HashSet<>();
         Map<Integer, List<String>> favoritesCache = new HashMap<>();
         try{
             String sql1 = "insert into RECIPES(RecipeId, Name, AuthorId) values (?,?,?);";
@@ -497,48 +499,60 @@ public class OurLoader {
         String DatePublished = "";
         String Description = "";
         String RecipeCategory = "";
-        String[] Keywords = new String[1];
-        Keywords[0] = "null";
-        String[] Ingredients = new String[1];
-        Ingredients[0] = "null";
         float AggregatedRating = 0;
         int ReviewCount = 0;
         float[] Content = new float[9];
         int RecipeServings = 0;
         float RecipeYield = 0;
+        String[] Keywords = new String[1];
+        Keywords[0] = "null";
+        String[] Ingredients = new String[1];
+        Ingredients[0] = "null";
         String[] RecipeInstructions = new String[1];
         RecipeInstructions[0] = "null";
         String[] FavoriteUsers = new String[1];
         FavoriteUsers[0] = "null";
         try (BufferedReader br = new BufferedReader(new FileReader(csvPaths))) {
             String line;
+            String nextline = br.readLine();
             String strHolder = "";
             boolean isHeader = true;  // 跳过表头
-            while ((line = br.readLine()) != null) {
+            while (true) {
+                line = nextline;
+                nextline = br.readLine();
                 if (isHeader) {
                     isHeader = false;
                     continue;
                 }
-                String[] columns = line.split(",");
-                try {
-                    int a =Integer.parseInt(columns[0]);
-                } catch (Exception e){
-                    if (line.isBlank()==true) continue;
+                FavoriteUsers = new String[1];
+                FavoriteUsers[0] = "null";
+                if (nextline!=null){
+                   String text = nextline.split(",")[0];
+                   if ((!text.matches("\\d+"))) {
+                       strHolder = strHolder+line;
+                       continue;
+                   }
+                }
+                String text2 = line.split(",")[0];
+                if (text2==null||text2.isBlank()||(!text2.matches("\\d"))){
                     line = strHolder+line;
                 }
                 try {
+                    i++;
+                    strHolder = "";
                     String[] columns1 = line.split("\"\"\"");
-                    if (columns1.length >= 2) {
+                    if (columns1.length == 2) {
                         FavoriteUsers = columns1[1].split(",");
                     } else {
                         FavoriteUsers[0] = "null";
                     }
-                    String[] columns2 = columns1[0].split("\"c\\(");
-                    String[] columns3 = columns2[0].split("\"\"");
+                    String[] columns2 = line.split("\"c\\(");
+                    String[] columns3 = columns2[0].split("\"");
                     if (columns3.length == 1) {
                         String[] columns4 = columns2[0].split(",");
                         RecipeId = Integer.parseInt(columns4[0]);
                         Name = columns4[1];
+                        System.out.println(columns4[2]);
                         AuthorId = Integer.parseInt(columns4[2]);
                         AuthorName = columns4[3];
                         CookTime = columns4[4];
@@ -547,70 +561,109 @@ public class OurLoader {
                         DatePublished = columns4[7];
                         Description = columns4[8];
                         RecipeCategory = columns4[9];
-                    } else {
-                        String[] columns4 = columns3[0].split(",");
-                        RecipeId = Integer.parseInt(columns4[0]);
-                        Name = columns4[1];
-                        AuthorId = Integer.parseInt(columns4[2]);
-                        AuthorName = columns4[3];
-                        CookTime = columns4[4];
-                        PrepTime = columns4[5];
-                        TotalTime = columns4[6];
-                        DatePublished = columns4[7];
-                        Description = columns3[1];
-                        RecipeCategory = columns3[2].substring(1, columns3[2].length() - 1);
-                    }
-                    String[] c2 = columns2[1].split("\\)\",")[0].split("\"\"");
-                    Keywords = new String[(c2.length+1)/2];
-                    int point = 0;
-                    int j = 1;
-                    while (point<Keywords.length) {
-                        Keywords[point] = c2[j];
-                        point++;
-                        j+=2;
-                    }
-                    String[] columns5 = columns2[2].split("\\)\",");
-                    String[] c3 = columns5[0].split("\"\"");
-                    Ingredients = new String[(c3.length+1)/2];
-                    point = 0;
-                    j = 1;
-                    while (point<Ingredients.length) {
-                        Ingredients[point] = c3[j];
-                        point++;
-                        j+=2;
-                    }
-                    String[] columns6 = columns5[1].split(",", -1);
-                    AggregatedRating = returnfloat(columns6[0]);
-                    ReviewCount = (int)returnfloat(columns6[1]);
-                    Content[0] = returnfloat(columns6[2]);
-                    Content[1] = returnfloat(columns6[3]);
-                    Content[2] = returnfloat(columns6[4]);
-                    Content[3] = returnfloat(columns6[5]);
-                    Content[4] = returnfloat(columns6[6]);
-                    Content[5] = returnfloat(columns6[7]);
-                    Content[6] = returnfloat(columns6[8]);
-                    Content[7] = returnfloat(columns6[9]);
-                    Content[8] = returnfloat(columns6[10]);
-                    RecipeServings = (int)returnfloat(columns6[11]);
-                    RecipeYield = returnfloat(columns6[12]);
-                    String[] c1 = columns2[3].split("\\)\",")[0].split("\"\"");
-                    RecipeInstructions = new String[(c1.length+1)/2];
-                    point = 0;
-                    j = 1;
-                    while (point < RecipeInstructions.length) {
-                        RecipeInstructions[point] = c1[j];
-                        point++;
-                        j+=2;
-                    }
-                    if (FavoriteUsers.length==1){
-                        if (FavoriteUsers[0].equals("null")){
-                            ReviewCount = 0;
+                    } else if (columns3.length == 3) {
+                        String[] columns6 = columns3[0].split(",");
+                        if (columns6.length == 1) {
+                            RecipeId = Integer.parseInt(columns6[0]);
+                            Name = columns3[1];
+                            String[] columns4 = columns3[2].split(",");
+                            System.out.println(columns3[2]);
+                            AuthorId = Integer.parseInt(columns4[1]);
+                            AuthorName = columns4[2];
+                            CookTime = columns4[3];
+                            PrepTime = columns4[4];
+                            TotalTime = columns4[5];
+                            DatePublished = columns4[6];
+                            Description = columns4[7];
+                            RecipeCategory = columns4[8];
                         } else{
-                            ReviewCount = Integer.parseInt(FavoriteUsers[0]);
+                            String[] columns4 = columns3[0].split(",");
+                            RecipeId = Integer.parseInt(columns4[0]);
+                            Name = columns4[1];
+                            AuthorId = Integer.parseInt(columns4[2]);
+                            AuthorName = columns4[3];
+                            CookTime = columns4[4];
+                            PrepTime = columns4[5];
+                            TotalTime = columns4[6];
+                            DatePublished = columns4[7];
+                            Description = columns3[1];
+                            RecipeCategory = columns3[2].substring(1, columns3[2].length() - 1);
+                        }
+                    } else{
+                        RecipeId = Integer.parseInt(columns3[0].split(",")[0]);
+                        Name = columns3[1];
+                        String[] columns4 = columns3[2].split(",");
+                        System.out.println(columns3[2]);
+                        AuthorId = Integer.parseInt(columns4[1]);
+                        AuthorName = columns4[2];
+                        CookTime = columns4[3];
+                        PrepTime = columns4[4];
+                        TotalTime = columns4[5];
+                        DatePublished = columns4[6];
+                        Description = columns3[3];
+                        RecipeCategory = columns3[4].substring(1, columns3[4].length() - 1);
+                    }
+                    if (columns2.length==4) {
+                        String[] c2 = columns2[1].split("\\)\",")[0].split("\"\"");
+                        Keywords = new String[(c2.length + 1) / 2];
+                        int point = 0;
+                        int j = 1;
+                        while (point < Keywords.length) {
+                            Keywords[point] = c2[j];
+                            point++;
+                            j += 2;
+                        }
+                        String[] columns5 = columns2[2].split("\\)\",");
+                        String[] c3 = columns5[0].split("\"\"");
+                        Ingredients = new String[(c3.length + 1) / 2];
+                        point = 0;
+                        j = 1;
+                        while (point < Ingredients.length) {
+                            Ingredients[point] = c3[j];
+                            point++;
+                            j += 2;
+                        }
+                        String[] columns6 = columns5[1].split(",", -1);
+                        AggregatedRating = returnfloat(columns6[0]);
+                        ReviewCount = (int) returnfloat(columns6[1]);
+                        Content[0] = returnfloat(columns6[2]);
+                        Content[1] = returnfloat(columns6[3]);
+                        Content[2] = returnfloat(columns6[4]);
+                        Content[3] = returnfloat(columns6[5]);
+                        Content[4] = returnfloat(columns6[6]);
+                        Content[5] = returnfloat(columns6[7]);
+                        Content[6] = returnfloat(columns6[8]);
+                        Content[7] = returnfloat(columns6[9]);
+                        Content[8] = returnfloat(columns6[10]);
+                        RecipeServings = (int) returnfloat(columns6[11]);
+                        RecipeYield = returnfloat(columns6[12]);
+                        String[] c1 = columns2[3].split("\\)\",")[0].split("\"\",");
+                        RecipeInstructions = new String[(c1.length)];
+                        for (int k = 1; k < c1.length - 1; k++) {
+                            RecipeInstructions[k] = c1[k].substring(3);
+                        }
+                        RecipeInstructions[0] = c1[0].substring(2);
+                        RecipeInstructions[c1.length - 1] = c1[c1.length - 1].substring(3, c1[c1.length - 1].length() - 2);
+                    } else{
+
+                    }
+                    if (FavoriteUsers.length == 1) {
+                        if (FavoriteUsers[0].equals("null")) {
+                            ReviewCount = 0;
+                        } else {
+                            try {
+                                ReviewCount = Integer.parseInt(FavoriteUsers[0]);
+                            } catch (NumberFormatException e) {
+                                System.out.println(line);
+                                for (String s: FavoriteUsers) {
+                                    System.out.println(s);
+                                }
+                                System.exit(0);
+                            }
                         }
                     }
-                    /*System.out.println(line);
-                    System.out.println(RecipeId + " " + Name + " " + " " + AuthorId + " " + AuthorName + " " + CookTime + " " + PrepTime + " " + TotalTime + " " + DatePublished);
+                    System.out.println(line);
+                    System.out.println(RecipeId + " " + Name + " " + AuthorId + " " + AuthorName + " " + CookTime + " " + PrepTime + " " + TotalTime + " " + DatePublished);
                     System.out.println(Description);
                     System.out.println(RecipeCategory);
                     for (String s : Keywords) {
@@ -631,14 +684,11 @@ public class OurLoader {
                         System.out.println(s);
                     }
                     System.out.println();
-                    if (i>100) {
+                    if (RecipeId==39) {
                         System.exit(0);
-                    }*/
-                    i++;
-                    if (RecipeId==77){
-                        count++;
-                        System.out.println(count);
                     }
+
+
                     /*fillrecipes(RecipeId,Name,AuthorId);
                     favoritesCache.put(AuthorId, Arrays.asList(FavoriteUsers));
                     fillkeywords(RecipeId,Keywords);
@@ -683,8 +733,14 @@ public class OurLoader {
                     } catch (SQLException ex) {
                         giveException(ex);
                     }*/
+                    if (nextline == null) {
+                        break;
+                    }
                 } catch (Exception e){
-                    strHolder = line;
+                    System.out.println(line);
+                    System.out.println("未知错误？？？？？？？");
+                    e.printStackTrace();
+                    System.exit(0);
                 }
             }
         } catch (IOException e) {
@@ -766,7 +822,12 @@ public class OurLoader {
     }
     private static float returnfloat(String s){
         if (s.isBlank()==false) {
-            return Float.parseFloat(s);
+            try {
+                float f = Float.parseFloat(s);
+                return f;
+            } catch (NumberFormatException e) {
+                return -1;
+            }
         } else return 0;
     }
     private static void giveException(SQLException e){
