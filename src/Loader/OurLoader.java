@@ -24,6 +24,7 @@ public class OurLoader {
     private static PreparedStatement  times  = null;
     private static PreparedStatement  reviews = null;
     private static PreparedStatement  recipes = null;
+    private static int recipescount = 0;
     private static PreparedStatement  users = null;
     private static int usercount = 0;
     private static PreparedStatement  likesreviews = null;
@@ -241,8 +242,7 @@ public class OurLoader {
         }
     }
     private static void readofrecipes(String csvPaths) {
-        Set<Integer> seen = new HashSet<>();
-        Map<Integer, List<String>> favoritesCache = new HashMap<>();
+        int[]seen =  new int[530000];
         int i = 0;
         int RecipeId = -1;
         String Name = "";
@@ -304,7 +304,7 @@ public class OurLoader {
                         FavoriteUsers = substring.split(",");
                     } else{
                         FavoriteUsers =new String[1];
-                        FavoriteUsers[0] = null;
+                        FavoriteUsers[0] = "null";
                     }
                     StringBuilder sb = new StringBuilder(s);
                     String[] s1 = s.split(",");
@@ -408,56 +408,16 @@ public class OurLoader {
                         RecipeInstructions = new String[1];
                         RecipeInstructions[0] = "null";
                     }
-
-                    /*fillrecipes(RecipeId,Name,AuthorId);
-                    favoritesCache.put(AuthorId, Arrays.asList(FavoriteUsers));
-                    fillkeywords(RecipeId,Keywords);
-                    fillingredients(RecipeId,Ingredients);
-                    fillnutrition(RecipeId,Content);
-                    filldescription(RecipeId,Description,RecipeServings,RecipeYield,RecipeCategory,DatePublished,AggregatedRating,ReviewCount);
-                    fillinstructions(RecipeId,RecipeInstructions);
-                    filltimes(RecipeId,CookTime,PrepTime,TotalTime);
-                    try {
-                        if (i >= 5000) {
-                            recipes.executeBatch();
-                            recipes.clearBatch();
-                            con.commit();
-                            nutrition.executeBatch();
-                            nutrition.clearBatch();
-                            con.commit();
-                            descriptions.executeBatch();
-                            descriptions.clearBatch();
-                            con.commit();
-                            times.executeBatch();
-                            times.clearBatch();
-                            con.commit();
-                            if (keywordscount >= 10000) {
-                                keywords.executeBatch();
-                                keywords.clearBatch();
-                                con.commit();
-                                keywordscount = 0;
-                            }
-                            if (ingredientscount >= 10000) {
-                                ingredients.executeBatch();
-                                ingredients.clearBatch();
-                                con.commit();
-                                ingredientscount = 0;
-                            }
-                            if (instructioncount >= 10000) {
-                                instruction.executeBatch();
-                                instruction.clearBatch();
-                                con.commit();
-                                instructioncount = 0;
-                            }
-                        }
-                    } catch (SQLException ex) {
-                        giveException(ex);
-                    }*/
+                    recipeSQL(RecipeId,Name,AuthorId,AuthorName,CookTime,PrepTime,TotalTime,DatePublished,Description, RecipeCategory,AggregatedRating,ReviewCount,Content,RecipeServings,RecipeYield,Keywords,Ingredients, RecipeInstructions,FavoriteUsers);
                 } catch (Exception e){
                     /*System.out.println(line);
                     System.out.println("未知错误？？？？？？？");
+                    count++;
+                    System.out.println(count);
                     e.printStackTrace();*/
-
+                    if (RecipeId!=-1){
+                        recipeSQL(RecipeId,Name,AuthorId,AuthorName,CookTime,PrepTime,TotalTime,DatePublished,Description, RecipeCategory,AggregatedRating,ReviewCount,Content,RecipeServings,RecipeYield,Keywords,Ingredients, RecipeInstructions,FavoriteUsers);
+                    }
                 }
             }
         } catch (IOException e) {
@@ -600,13 +560,13 @@ public class OurLoader {
             followings = con.prepareStatement(sql2);
             String sql3 = "insert into USER_FOLLOWERS(Authorid, followerid) values (?,?);";
             followers = con.prepareStatement(sql3);
-            String sql4 = "insert into RECIPES(RecipeId, Name, AuthorId) values (?,?,?);";
+            String sql4 = "insert into RECIPES(RecipeId, Name, AuthorId,AuthorName) values (?,?,?,?);";
             recipes = con.prepareStatement(sql4);
-            String sql5 = "insert into RECIPE_FAVORITE(RecipeId, FavoriteUsers) values(,);";
+            String sql5 = "insert into RECIPE_FAVORITE(RecipeId, FavoriteUsers) values(?,?);";
             favorite = con.prepareStatement(sql5);
             String sql6 = "insert into RECIPE_KEYWORDS(RecipeId, KeyWord) values (?,?);";
             keywords = con.prepareStatement(sql6);
-            String sql7 = "insert into RECIPE_INGREDIENTS(RecipeId, IngredientPart) values (,);";
+            String sql7 = "insert into RECIPE_INGREDIENTS(RecipeId, IngredientPart) values (?,?);";
             ingredients = con.prepareStatement(sql7);
             String sql8 = "insert into RECIPE_NUTRITION(RecipeId, Calories, FatContent, SaturatedFatContent, CholesterolContent, SodiumContent, CarbohydrateContent, FiberContent, SugarContent, ProteinContent) values(?,?,?,?,?,?,?,?,?,?);";
             nutrition = con.prepareStatement(sql8);
@@ -620,11 +580,59 @@ public class OurLoader {
             System.out.println("there is something when create sql statement");
         }
     }
-    private static void recipeSQL(){
-
+    private static void recipeSQL(int RecipeId,String Name,int AuthorId,String AuthorName,String CookTime,String PrepTime,String TotalTime,String DatePublished,
+                                  String Description,String RecipeCategory,float AggregatedRating,int ReviewCount,float[]Content,int RecipeServings,float RecipeYield,
+                                  String[] Keywords,String[] Ingredients,String[] RecipeInstructions,String[] FavoriteUsers) {
+        fillrecipes(RecipeId,Name,AuthorId,AuthorName);
+        fillfavorite(RecipeId,FavoriteUsers);
+        fillkeywords(RecipeId,Keywords);
+        fillingredients(RecipeId,Ingredients);
+        fillnutrition(RecipeId,Content);
+        filldescription(RecipeId,Description,RecipeServings,RecipeYield,RecipeCategory,DatePublished,AggregatedRating,ReviewCount);
+        fillinstructions(RecipeId,RecipeInstructions);
+        filltimes(RecipeId,CookTime,PrepTime,TotalTime);
+        try {
+            if (recipescount >= 5000) {
+                recipes.executeBatch();
+                nutrition.executeBatch();
+                descriptions.executeBatch();
+                times.executeBatch();
+                con.commit();
+                recipes.clearBatch();
+                nutrition.clearBatch();
+                descriptions.clearBatch();
+                times.clearBatch();
+                if (favoritecount>=10000){
+                    favorite.executeBatch();
+                    favorite.clearBatch();
+                    con.commit();
+                    favoritecount = 0;
+                }
+                if (keywordscount >= 10000) {
+                    keywords.executeBatch();
+                    keywords.clearBatch();
+                    con.commit();
+                    keywordscount = 0;
+                }
+                if (ingredientscount >= 10000) {
+                    ingredients.executeBatch();
+                    ingredients.clearBatch();
+                    con.commit();
+                    ingredientscount = 0;
+                }
+                if (instructioncount >= 10000) {
+                    instruction.executeBatch();
+                    instruction.clearBatch();
+                    con.commit();
+                    instructioncount = 0;
+                }
+                recipescount=0;
+            }
+        } catch (SQLException ex) {
+            giveException(ex);
+        }
     }
     private static void userSQL(int AuthorId,String AuthorName,String Gender,int age,int s1,int s2,String[]followersId,String[]followingsId){
-        usercount++;
         fillusers(AuthorId,AuthorName,Gender,age,s1,s2);
         fillfollowers(AuthorId,followersId);
         fillfollowings(AuthorId,followingsId);
@@ -662,92 +670,97 @@ public class OurLoader {
             s1[s1.length - 1] = s1[s1.length - 1].substring(0, s1[s1.length - 1].length() - 2);
         }
     }
-    private static void fillrecipes(int RecipeId,String name,int AuthorId){
+    private static void fillrecipes(int RecipeId,String name,int AuthorId,String AuthorName){
         try{
-            recipes.setInt(1,RecipeId);
-            recipes.setString(2,name);
-            recipes.setInt(3,AuthorId);
-            recipes.addBatch();
+            if (RecipeId!=-1) {
+                recipescount++;
+                recipes.setInt(1, RecipeId);
+                if (!name.isEmpty())recipes.setString(2, name);else recipes.setNull(2, Types.VARCHAR);
+                if (AuthorId!=-1)recipes.setInt(3, AuthorId);else recipes.setNull(3, Types.INTEGER);
+                if (!AuthorName.isEmpty())recipes.setString(4, AuthorName);else recipes.setNull(4, Types.VARCHAR);
+                recipes.addBatch();
+            }
         }catch (Exception e){
-            System.out.println("there is something when put the data into the database");
+            System.out.println("there is something when put the data into the database1");
         }
     }
     private static void fillfavorite(int RecipeId,String[] favorites){
         try{
             for (String s: favorites){
-                if (s.isEmpty()==true) continue;
+                if (s.equals("null")==true) continue;
                 followingcount++;
                 favorite.setInt(1,RecipeId);
-                favorite.setString(2,s);
+                favorite.setInt(2,Integer.parseInt(s));
                 favorite.addBatch();
             }
-        } catch (Exception e){
-            System.out.println("there is something when put the data into the database");
+        } catch (SQLException e){
+            System.out.println("there is something when put the data into the database2");
+            System.out.println(e.getMessage());
         }
     }
     private static void fillkeywords(int RecipeId,String[] Keywords){
         try{
             for (String s: Keywords){
-                if (s.isEmpty()==true) continue;
+                if (s.equals("null")==true) continue;
                 keywordscount++;
                 keywords.setInt(1,RecipeId);
                 keywords.setString(2,s);
                 keywords.addBatch();
             }
         } catch (Exception e){
-            System.out.println("there is something when put the data into the database");
+            System.out.println("there is something when put the data into the database3");
         }
     }
     private static void fillingredients(int RecipeId,String[] Ingredients){
         try{
             for (String s: Ingredients){
-                if (s.isEmpty()==true) continue;
+                if (s.equals("null")==true) continue;
                 ingredientscount++;
                 ingredients.setInt(1,RecipeId);
                 ingredients.setString(2,s);
                 ingredients.addBatch();
             }
         } catch (Exception e){
-            System.out.println("there is something when put the data into the database");
+            System.out.println("there is something when put the data into the database4");
         }
     }
     private static void fillnutrition(int RecipeId,float[] contents){
         try {
             nutrition.setInt(1,RecipeId);
-            nutrition.setFloat(2,contents[0]);
-            nutrition.setFloat(3,contents[1]);
-            nutrition.setFloat(4,contents[2]);
-            nutrition.setFloat(5,contents[3]);
-            nutrition.setFloat(6,contents[4]);
-            nutrition.setFloat(7,contents[5]);
-            nutrition.setFloat(8,contents[6]);
-            nutrition.setFloat(9,contents[7]);
-            nutrition.setFloat(10,contents[8]);
+            if (contents[0]!=-1)nutrition.setFloat(2,contents[0]); else nutrition.setNull(2,Types.FLOAT);
+            if (contents[1]!=-1)nutrition.setFloat(3,contents[1]); else nutrition.setNull(3,Types.FLOAT);
+            if (contents[2]!=-1)nutrition.setFloat(4,contents[2]); else nutrition.setNull(4,Types.FLOAT);
+            if (contents[3]!=-1)nutrition.setFloat(5,contents[3]); else nutrition.setNull(5,Types.FLOAT);
+            if (contents[4]!=-1)nutrition.setFloat(6,contents[4]); else nutrition.setNull(6,Types.FLOAT);
+            if (contents[5]!=-1)nutrition.setFloat(7,contents[5]); else nutrition.setNull(7,Types.FLOAT);
+            if (contents[6]!=-1)nutrition.setFloat(8,contents[6]); else nutrition.setNull(8,Types.FLOAT);
+            if (contents[7]!=-1)nutrition.setFloat(9,contents[7]); else nutrition.setNull(9,Types.FLOAT);
+            if (contents[8]!=-1)nutrition.setFloat(10,contents[8]); else nutrition.setNull(10,Types.FLOAT);
             nutrition.addBatch();
         } catch (Exception e){
-            System.out.println("there is something when put the data into the database");
+            System.out.println("there is something when put the data into the database5");
         }
     }
     private static void filldescription(int RecipeId,String description,int RecipeServings,float RecipeYield,String RecipeCategory,String DatePublished,float AggregatedRating,int ReviewCount){
         try {
             descriptions.setInt(1,RecipeId);
-            descriptions.setString(2,description);
-            descriptions.setInt(3,RecipeServings);
-            descriptions.setFloat(4,RecipeYield);
-            descriptions.setString(5,RecipeCategory);
-            descriptions.setString(6,DatePublished);
-            descriptions.setFloat(7,AggregatedRating);
-            descriptions.setInt(8,ReviewCount);
+            if (!description.isEmpty())descriptions.setString(2,description); else descriptions.setNull(2,Types.VARCHAR);
+            if (RecipeServings!=-1)descriptions.setInt(3,RecipeServings); else descriptions.setNull(3,Types.INTEGER);
+            if (RecipeYield!=-1)descriptions.setFloat(4,RecipeYield); else descriptions.setNull(4,Types.FLOAT);
+            if (!RecipeCategory.isEmpty())descriptions.setString(5,RecipeCategory);else descriptions.setNull(5,Types.VARCHAR);
+            if (!DatePublished.isEmpty())descriptions.setString(6,DatePublished);else descriptions.setNull(6,Types.VARCHAR);
+            if (AggregatedRating!=-1)descriptions.setFloat(7,AggregatedRating); else descriptions.setNull(7,Types.FLOAT);
+            if (ReviewCount!=-1)descriptions.setInt(8,ReviewCount); else descriptions.setNull(8,Types.INTEGER);
             descriptions.addBatch();
         } catch (Exception e){
-            System.out.println("there is something when put the data into the database");
+            System.out.println("there is something when put the data into the database6");
         }
     }
     private static void fillinstructions(int RecipeId,String[] instructions){
         int i = 0;
         try{
             for (String s: instructions){
-                if (s.isEmpty()==true) continue;
+                if (s.equals("null")==true) continue;
                 i++;
                 instructioncount++;
                 instruction.setInt(1,RecipeId);
@@ -756,23 +769,24 @@ public class OurLoader {
                 instruction.addBatch();
             }
         } catch (Exception e){
-            System.out.println("there is something when put the data into the database");
+            System.out.println("there is something when put the data into the database7");
         }
     }
     private static void filltimes(int RecipeId,String cooktime,String preptime,String totaltime){
         try {
             times.setInt(1,RecipeId);
-            times.setString(2,cooktime);
-            times.setString(3,preptime);
-            times.setString(4,totaltime);
+            if (!cooktime.isEmpty())times.setString(2,cooktime); else times.setNull(2,Types.VARCHAR);
+            if (!preptime.isEmpty())times.setString(3,preptime); else times.setNull(3,Types.VARCHAR);
+            if (!totaltime.isEmpty())times.setString(4,totaltime); else times.setNull(4,Types.VARCHAR);
             times.addBatch();
         }catch (Exception e){
-            System.out.println("there is something when put the data into the database");
+            System.out.println("there is something when put the data into the database8");
         }
     }
     private static void fillusers(int AuthorId,String AuthorName,String gender,int age,int s1,int s2){
         try {
             if (AuthorId!=-1) {
+                usercount++;
                 users.setInt(1, AuthorId);
                 if (!AuthorName.isEmpty())users.setString(2, AuthorName); else users.setNull(2,java.sql.Types.VARCHAR);
                 if (!gender.isEmpty())users.setString(3, gender);else users.setNull(3,java.sql.Types.VARCHAR);
