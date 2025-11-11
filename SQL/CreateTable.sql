@@ -6,10 +6,10 @@ DROP TABLE IF EXISTS recipe_favorite      CASCADE;
 DROP TABLE IF EXISTS recipe_times         CASCADE;
 DROP TABLE IF EXISTS reviews              CASCADE;
 DROP TABLE IF EXISTS recipes              CASCADE;
---DROP TABLE IF EXISTS users                CASCADE;
+DROP TABLE IF EXISTS users                CASCADE;
 DROP TABLE IF EXISTS user_likes_reviews  CASCADE;
---DROP TABLE IF EXISTS user_followers      CASCADE;
---DROP TABLE IF EXISTS user_following      CASCADE;
+DROP TABLE IF EXISTS user_followers      CASCADE;
+DROP TABLE IF EXISTS user_following      CASCADE;
 DROP TABLE IF EXISTS recipe_instructions CASCADE ;
 
 
@@ -57,15 +57,17 @@ create table RECIPE_FAVORITE(
 create table RECIPE_KEYWORDS(
     RecipeId integer  ,
     KeyWord varchar  ,
+    Sequence integer ,
     foreign key (RecipeId) references RECIPES(RecipeId),
-    primary key (RecipeId,KeyWord)
+    primary key (RecipeId,Sequence)
 );
 
 create table RECIPE_INGREDIENTS(
     RecipeId integer ,
     IngredientPart varchar ,
+    Sequence integer,
     foreign key (RecipeId) references RECIPES(RecipeId),
-    primary key (RecipeId,IngredientPart)
+    primary key (RecipeId,Sequence)
 );
 
 create table RECIPE_NUTRITION(
@@ -114,6 +116,7 @@ create table REVIEWS(
     ReviewId integer primary key ,
     RecipeId integer ,
     AuthorId integer ,
+    AuthorName varchar,
     Rating numeric  ,
     Review varchar ,
     DataSubmitted varchar  ,
@@ -121,15 +124,13 @@ create table REVIEWS(
     foreign key (RecipeId) references RECIPES(RecipeId),
     foreign key (AuthorId) references USERS(AuthorId)
 );
-
 create table USER_LIKES_REVIEWS(
     ReviewId integer ,
     LikeReviewAuthor integer ,
-    foreign key (ReviewId) references REVIEWS(ReviewId),
+    foreign key (ReviewId) references REVIEWS(ReviewId) deferrable initially deferred,
     foreign key (LikeReviewAuthor) references  USERS(AuthorId),
     primary key (ReviewId,LikeReviewAuthor)
 );
-
 
 
 
