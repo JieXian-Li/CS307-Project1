@@ -2,8 +2,13 @@
 // 点击装订区域中的 <icon src="AllIcons.Actions.Execute"/> 图标。
 public class Main {
     public static void main(String[] args) {
-        String line = ",,";
-        String[] a = line.split(",",-1);
-        System.out.println(a.length);
+        int a = 0;
+        try {
+            String s = "123,";
+            a = -1;
+            a = Integer.parseInt(s);
+        } catch (Exception e) {
+            System.out.println(a );
+        }
     }
 }

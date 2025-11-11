@@ -61,7 +61,6 @@ public class GoodLoader {
            con.close();
            con = null;
          } catch (Exception e) {
-           // Forget about it
          }
        }
     }

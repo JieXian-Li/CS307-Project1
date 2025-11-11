@@ -16,7 +16,7 @@ DROP TABLE IF EXISTS recipe_instructions CASCADE ;
 create table USERS(
     AuthorId integer primary key,
     AuthorName varchar not null ,
-    Gender varchar not null ,
+    Gender varchar not null,
     Age integer check( (Age is not null)and (Age>=0)),
     Followers integer,
     Following integer
@@ -41,7 +41,7 @@ create table USER_FOLLOWERS(
 create table RECIPES (
     RecipeId integer primary key ,
     Name varchar not null ,
-    AuthorId integer,
+    AuthorId integer not null,
     foreign key (AuthorId) references USERS(AuthorId)
 );
 
@@ -55,48 +55,48 @@ create table RECIPE_FAVORITE(
 
 create table RECIPE_KEYWORDS(
     RecipeId integer  ,
-    KeyWord varchar not null ,
+    KeyWord varchar  ,
     foreign key (RecipeId) references RECIPES(RecipeId),
     primary key (RecipeId,KeyWord)
 );
 
 create table RECIPE_INGREDIENTS(
     RecipeId integer ,
-    IngredientPart varchar not null ,
+    IngredientPart varchar ,
     foreign key (RecipeId) references RECIPES(RecipeId),
     primary key (RecipeId,IngredientPart)
 );
 
 create table RECIPE_NUTRITION(
     RecipeId integer primary key ,
-    Calories numeric not null ,
-    FatContent numeric not null ,
+    Calories numeric  ,
+    FatContent numeric l ,
     SaturatedFatContent numeric  check ( (SaturatedFatContent<=FatContent) and (SaturatedFatContent is not null) ),
-    CholesterolContent numeric not null ,
-    SodiumContent numeric not null ,
-    CarbohydrateContent numeric not null ,
-    FiberContent numeric not null ,
-    SugarContent numeric not null ,
-    ProteinContent numeric not null ,
+    CholesterolContent numeric  ,
+    SodiumContent numeric  ,
+    CarbohydrateContent numeric  ,
+    FiberContent numeric  ,
+    SugarContent numeric  ,
+    ProteinContent numeric  ,
     foreign key (RecipeId) references RECIPES(RecipeId)
 );
 
 create table RECIPE_DESCRIPTIONS(
     RecipeId integer primary key ,
     Description varchar ,
-    RecipeServings integer not null ,
-    RecipeYields numeric not null ,
-    RecipeCategory varchar not null ,
-    DataPublished date not null ,
-    AggregatedRating numeric not null,
-    ReviewCount numeric not null,
+    RecipeServings integer  ,
+    RecipeYields numeric  ,
+    RecipeCategory varchar  ,
+    DataPublished varchar  ,
+    AggregatedRating numeric ,
+    ReviewCount numeric ,
     foreign key (RecipeId) references RECIPES(RecipeId)
 );
 
 create table RECIPE_INSTRUCTIONS(
     RecipeId integer ,
     Step integer,
-    RecipeInstrutions varchar not null ,
+    RecipeInstrutions varchar  ,
     foreign key (RecipeId) references RECIPES(RecipeId),
     primary key (RecipeId,RecipeInstrutions)
 );

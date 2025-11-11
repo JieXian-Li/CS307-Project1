@@ -3,6 +3,7 @@ import java.io.BufferedReader;
 import java.io.FileReader;
 import java.io.IOException;
 import java.io.Reader;
+import java.net.DatagramPacket;
 import java.util.*;
 import java.sql.*;//
 public class OurLoader {
@@ -24,6 +25,7 @@ public class OurLoader {
     private static PreparedStatement  reviews = null;
     private static PreparedStatement  recipes = null;
     private static PreparedStatement  users = null;
+    private static int usercount = 0;
     private static PreparedStatement  likesreviews = null;
     private static PreparedStatement  followers = null;
     private static int followerscount = 0;
@@ -40,93 +42,32 @@ public class OurLoader {
                 "data/reviews.csv",
         };
         opendatabase();
-        /*long userstart = System.currentTimeMillis();
+        SettingSQL();
+        long userstart = System.currentTimeMillis();
         readofusers(csvPaths[0]);
         long userend = System.currentTimeMillis();
-        System.out.println("导入user文件消耗的时间是"+(userend - userstart)+"ms");*/
-        long recipestart = System.currentTimeMillis();
+        System.out.println("导入user文件消耗的时间是"+(userend - userstart)+"ms");
+        /*long recipestart = System.currentTimeMillis();
         readofrecipes(csvPaths[1]);
         long recipesend = System.currentTimeMillis();
         System.out.println("导入recipe文件消耗的时间是"+(recipesend - recipestart)+"ms");
-        /*long reviewstart = System.currentTimeMillis();
+        long reviewstart = System.currentTimeMillis();
         readofreviews(csvPaths[2]);
         long reviewend = System.currentTimeMillis();
-        System.out.println("导入review文件消耗的时间是"+(reviewend - reviewstart)+"ms");
+        System.out.println("导入review文件消耗的时间是"+(reviewend - reviewstart)+"ms");*/
         long end = System.currentTimeMillis();
-        System.out.println("消耗的时间是"+(end - start)+"ms");*/
-        try {
-            con.close();
-            con = null;
-        } catch (SQLException e) {
-            e.printStackTrace();
-        }
-    }
-    private static void fillusers(int AuthorId,String AuthorName,String gender,int age,int s1,int s2){
-        try {
-            users.setInt(1,AuthorId);
-            users.setString(2,AuthorName);
-            users.setString(3,gender);
-            users.setInt(4,age);
-            users.setInt(5,s1);
-            users.setInt(6,s2);
-            users.addBatch();
-        } catch (Exception e){
-            System.out.println("there is something when put the data into the database");
-        }
-    }
-    private static void fillfollowings(int AuthorId,String[] FolliowingsId){
-        for (String s :FolliowingsId){
-            followingcount++;
-            try{
-                if ("null".equals(s)){
-                     continue;
-                } else{
-                    followings.setInt(1,AuthorId);
-                    followings.setInt(2,Integer.parseInt(s));
-                    followings.addBatch();
-                }
-            } catch (Exception e){
-                System.out.println("there is something when put the data into the database");
-            }
-        }
-    }
-    private static void fillfollowers(int AuthorId,String[] FollowersId){
-        for (String s :FollowersId){
-            followerscount++;
-            try {
-                if ("null".equals(s)){
-                    continue;
-                } else{
-                    followers.setInt(1,AuthorId);
-                    followers.setInt(2,Integer.parseInt(s));
-                    followers.addBatch();
-                }
-            } catch (Exception e){
-                System.out.println("there is something when put the data into the database");
-            }
-        }
+        closedatabase();
+        System.out.println("消耗的时间是"+(end - start)+"ms");
     }
     private static void readofusers(String csvPaths) {
-        Map<Integer, List<String>> followerCache = new HashMap<>();
-        Map<Integer, List<String>> followingCache = new HashMap<>();
-        try {
-            String sql = "insert into USERS(AuthorId, AuthorName, Gender, Age, Followers, Following) values (?,?,?,?,?,?);";
-            users = con.prepareStatement(sql);
-            String sql2 = "insert into USER_FOllOWING(AuthorId, FollowingId) values(?,?);";
-            followings = con.prepareStatement(sql2);
-            String sql3 = "insert into USER_FOLLOWERS(Authorid, followerid) values (?,?);";
-            followers = con.prepareStatement(sql3);
-        } catch (Exception e){
-            System.out.println("there is something when create sql statement");
-        }
         int i = 0;
         boolean flag = false;
-        int AuthorId = 0;
+        int AuthorId = -1;
         String AuthorName = "";
         String Gender = "";
-        int age = 0;
-        int s1 = 0;
-        int s2 = 0;
+        int age = -1;
+        int s1 = -1;
+        int s2 = -1;
         String[] followersId = new String[1];
         String[] followingsId = new String[1];
         try (BufferedReader br = new BufferedReader(new FileReader(csvPaths))) {
@@ -199,7 +140,7 @@ public class OurLoader {
                         s1 = 0;
                     }
                 }
-
+                userSQL(AuthorId,AuthorName,Gender,age,s1,s2,followersId,followingsId);
                 /*System.out.println(line);
                 for (int j = 0; j < followersId.length; j++) {
                     System.out.print(followersId[j] + " ");
@@ -209,77 +150,19 @@ public class OurLoader {
                     System.out.print(followingsId[j] + " ");
                 }
                 System.out.println();*/
-                followerCache.put(AuthorId, Arrays.asList(followersId));
-                followingCache.put(AuthorId, Arrays.asList(followingsId));
-                fillusers(AuthorId,AuthorName,Gender,age,s1,s2);
-                if (i>=5000){
-                    try {
-                        users.executeBatch();
-                        con.commit();
-                        users.clearBatch();
-                    } catch (SQLException e){
-                        giveException(e);
-                    }
-                    i=0;
-                }
+                //followerCache.put(AuthorId, Arrays.asList(followersId));
+                //followingCache.put(AuthorId, Arrays.asList(followingsId));
             }
         } catch (IOException e) {
             System.err.println("Error reading " + csvPaths + ": " + e.getMessage());
         }
         try {
             users.executeBatch();
-            users.clearBatch();
-            con.commit();
-        } catch (SQLException e) {
-            giveException(e);
-        }
-        for (Map.Entry<Integer, List<String>> entry : followingCache.entrySet()) {
-            int authorId = entry.getKey();
-            String[] followingsId2 = entry.getValue().toArray(new String[0]);
-            fillfollowings(authorId, followingsId2);
-            followingcount += followingsId2.length;
-            if (followingcount >= 10000) {
-                try {
-                    followings.executeBatch();
-                    followings.clearBatch();
-                    con.commit();
-                } catch (SQLException e) {
-                    giveException(e);
-                }
-                followingcount = 0;
-            }
-        }
-        try {
             followings.executeBatch();
-            followings.clearBatch();
+            followers.executeBatch();
             con.commit();
         } catch (SQLException e) {
             giveException(e);
-        }
-        for (Map.Entry<Integer, List<String>> entry : followerCache.entrySet()) {
-            int authorId = entry.getKey();
-            String[] followersId2 = entry.getValue().toArray(new String[0]);
-            fillfollowers(authorId, followersId2);
-            followerscount += followersId2.length;
-            if (followerscount >= 10000) {
-                try {
-                    followers.executeBatch();
-                    followers.clearBatch();
-                    con.commit();
-                } catch (SQLException e) {
-                    giveException(e);
-                }
-                followerscount = 0;
-            }
-        }
-        if (followerscount > 0) {
-            try {
-                followers.executeBatch();
-                followers.clearBatch();
-                con.commit();
-            } catch (SQLException e) {
-                giveException(e);
-            }
         }
     }
 
@@ -355,6 +238,428 @@ public class OurLoader {
             }
         } catch (IOException e) {
             System.err.println("Error reading " + csvPaths + ": " + e.getMessage());
+        }
+    }
+    private static void readofrecipes(String csvPaths) {
+        Set<Integer> seen = new HashSet<>();
+        Map<Integer, List<String>> favoritesCache = new HashMap<>();
+        int i = 0;
+        int RecipeId = -1;
+        String Name = "";
+        int AuthorId = -1;
+        String AuthorName = "";
+        String CookTime = "";
+        String PrepTime = "";
+        String TotalTime = "";
+        String DatePublished = "";
+        String Description = "";
+        String RecipeCategory = "";
+        float AggregatedRating = -1;
+        int ReviewCount = -1;
+        float[] Content = new float[9];
+        for (int j = 0;j<9;j++){
+            Content[j] = -1;
+        }
+        int RecipeServings = -1;
+        float RecipeYield = -1;
+        String[] Keywords = new String[1];
+        Keywords[0] = "null";
+        String[] Ingredients = new String[1];
+        Ingredients[0] = "null";
+        String[] RecipeInstructions = new String[1];
+        RecipeInstructions[0] = "null";
+        String[] FavoriteUsers = new String[1];
+        FavoriteUsers[0] = "null";
+        try (BufferedReader br = new BufferedReader(new FileReader(csvPaths))) {
+            String line;
+            String nextline = br.readLine();
+            String strHolder = "";
+            boolean isHeader = true;  // 跳过表头
+            while (true) {
+                line = nextline;
+                nextline = br.readLine();
+                if (line==null) break;
+                if (isHeader) {
+                    isHeader = false;
+                    continue;
+                }
+                if (nextline!=null){
+                   String text = nextline.split(",")[0];
+                   if ((!text.matches("\\d+"))) {
+                       strHolder = strHolder+line;
+                       continue;
+                   }
+                }
+                String text2 = line.split(",")[0];
+                if (text2==null||text2.isBlank()||(!text2.matches("\\d"))){
+                    line = strHolder+line;
+                }
+                try {
+                    i++;
+                    strHolder = "";
+                    String s = line;
+                    if (s.substring(s.length()-3).equals("\"\"\"")){
+                        int index0 = s.lastIndexOf(",\"\"\"");
+                        String substring = s.substring(index0+4,s.length()-3);
+                        FavoriteUsers = substring.split(",");
+                    } else{
+                        FavoriteUsers =new String[1];
+                        FavoriteUsers[0] = null;
+                    }
+                    StringBuilder sb = new StringBuilder(s);
+                    String[] s1 = s.split(",");
+                    int cha1 = 0;
+                    int cha2 = 0;
+                    int cha3 = 0;
+                    int cha4 = 0;
+                    RecipeId = Integer.parseInt(s1[0]);
+                    if (s1[1].contains("\"")){
+                        int index = sb.indexOf(",\"");
+                        int index2 = sb.indexOf("\",",index+2);
+                        String substring = sb.substring(index+2,index2);
+                        sb.delete(index,index2+1);
+                        Name = substring;
+                        cha1 = -1;
+                    } else Name = s1[1];
+                    s1 = sb.toString().split(",");
+                    AuthorId = Integer.parseInt(s1[2+cha1]);
+                    AuthorName = s1[3+cha1];
+                    CookTime = s1[4+cha1];
+                    PrepTime = s1[5+cha1];
+                    TotalTime = s1[6+cha1];
+                    DatePublished =s1[7+cha1];
+                    if (s1[8+cha1].contains("\"")){
+                        int index = sb.indexOf(",\"");
+                        int index2 = sb.indexOf("\",",index+2);
+                        String substring = sb.substring(index+2,index2);
+                        sb.delete(index,index2+1);
+                        Description = substring;
+                        cha2 = -1;
+                    } else Description = s1[8+cha1];
+                    s1 = sb.toString().split(",");
+                    RecipeCategory = s1[9+cha1+cha2];
+                    //System.out.println(RecipeId+" "+Name+" "+AutherId+" "+AutherName+" "+CookTime+" "+PrepTime+" "+TotalTime+" "+ DatePublished +" "+Description+" "+RecipeCategory);
+
+                    if (s1[10 + cha1 + cha2].contains("\"c(")) {
+                        int index = sb.indexOf(",\"c(");
+                        int index2 = sb.indexOf(")\",",index+3);
+                        String substring = sb.substring(index + 4, index2);
+                        sb.delete(index , index2 + 2);
+                        gouzao(Keywords,substring);
+                        cha3 = -1;
+                    } else if (s1[10 + cha1 + cha2].contains("\"\"\"")) {
+                        int index = sb.indexOf(",\"\"\"");
+                        int index2 = sb.indexOf("\"\"\",",index+4);
+                        String substring = sb.substring(index + 4, index2);
+                        sb.delete(index , index2 + 3);
+                        gouzao(Keywords,substring);
+                        cha3 = -1;
+                    } else{
+                        Keywords= new String[1];
+                        Keywords[0] = "null";
+                    }
+                    s1 = sb.toString().split(",");
+                    if (s1[11 + cha1 + cha2+cha3].contains("\"c(")) {
+                        int index = sb.indexOf(",\"c(");
+                        int index2 = sb.indexOf(")\",",index+3);
+                        String substring = sb.substring(index + 4, index2);
+                        sb.delete(index , index2 + 2);
+                        gouzao(Ingredients,substring);
+                        cha4 = -1;
+                    } else if (s1[11 + cha1 + cha2+cha3].contains("\"\"\"")) {
+                        int index = sb.indexOf(",\"\"\"");
+                        int index2 = sb.indexOf("\"\"\",",index+4);
+                        String substring = sb.substring(index + 4, index2);
+                        sb.delete(index , index2 + 3);
+                        gouzao(Ingredients,substring);
+                        cha4 = -1;
+                    } else{
+                        Ingredients = new String[1];
+                        Ingredients[0] = "null";
+                    }
+                    int cha = cha1+cha2+cha3+cha4;
+                    s1 = sb.toString().split(",",-1);
+                    AggregatedRating = returnfloat(s1[12+cha]);
+                    ReviewCount = returnInt(s1[13+cha]);
+                    Content[0] = returnfloat(s1[14+cha]);
+                    Content[1] = returnfloat(s1[15+cha]);
+                    Content[2] = returnfloat(s1[16+cha]);
+                    Content[3] = returnfloat(s1[17+cha]);
+                    Content[4] = returnfloat(s1[18+cha]);
+                    Content[5] = returnfloat(s1[19+cha]);
+                    Content[6] = returnfloat(s1[20+cha]);
+                    Content[7] = returnfloat(s1[21+cha]);
+                    Content[8] = returnfloat(s1[22+cha]);
+                    RecipeServings = returnInt(s1[23+cha]);
+                    RecipeYield = returnfloat(s1[24+cha]);
+                    if (s1[25+cha].contains("\"c(")) {
+                        int index = sb.indexOf(",\"c(");
+                        int index2 = sb.indexOf(")\",",index+3);
+                        String substring = sb.substring(index + 4, index2);
+                        sb.delete(index , index2 +2);
+                        gouzao(RecipeInstructions,substring);
+                    } else if (s1[25+cha].contains("\"\"\"")) {
+                        int index = sb.indexOf(",\"\"\"");
+                        int index2 = sb.indexOf("\"\"\",",index+4);
+                        String substring = sb.substring(index + 4, index2);
+                        sb.delete(index , index2 + 3);
+                        gouzao(RecipeInstructions,substring);
+                    } else{
+                        RecipeInstructions = new String[1];
+                        RecipeInstructions[0] = "null";
+                    }
+
+                    /*fillrecipes(RecipeId,Name,AuthorId);
+                    favoritesCache.put(AuthorId, Arrays.asList(FavoriteUsers));
+                    fillkeywords(RecipeId,Keywords);
+                    fillingredients(RecipeId,Ingredients);
+                    fillnutrition(RecipeId,Content);
+                    filldescription(RecipeId,Description,RecipeServings,RecipeYield,RecipeCategory,DatePublished,AggregatedRating,ReviewCount);
+                    fillinstructions(RecipeId,RecipeInstructions);
+                    filltimes(RecipeId,CookTime,PrepTime,TotalTime);
+                    try {
+                        if (i >= 5000) {
+                            recipes.executeBatch();
+                            recipes.clearBatch();
+                            con.commit();
+                            nutrition.executeBatch();
+                            nutrition.clearBatch();
+                            con.commit();
+                            descriptions.executeBatch();
+                            descriptions.clearBatch();
+                            con.commit();
+                            times.executeBatch();
+                            times.clearBatch();
+                            con.commit();
+                            if (keywordscount >= 10000) {
+                                keywords.executeBatch();
+                                keywords.clearBatch();
+                                con.commit();
+                                keywordscount = 0;
+                            }
+                            if (ingredientscount >= 10000) {
+                                ingredients.executeBatch();
+                                ingredients.clearBatch();
+                                con.commit();
+                                ingredientscount = 0;
+                            }
+                            if (instructioncount >= 10000) {
+                                instruction.executeBatch();
+                                instruction.clearBatch();
+                                con.commit();
+                                instructioncount = 0;
+                            }
+                        }
+                    } catch (SQLException ex) {
+                        giveException(ex);
+                    }*/
+                } catch (Exception e){
+                    /*System.out.println(line);
+                    System.out.println("未知错误？？？？？？？");
+                    e.printStackTrace();*/
+
+                }
+            }
+        } catch (IOException e) {
+            System.err.println("Error reading " + csvPaths + ": " + e.getMessage());
+        }
+        /*try {
+            recipes.executeBatch();
+            recipes.clearBatch();
+            con.commit();
+            nutrition.executeBatch();
+            nutrition.clearBatch();
+            con.commit();
+            descriptions.executeBatch();
+            descriptions.clearBatch();
+            con.commit();
+            times.executeBatch();
+            times.clearBatch();
+            con.commit();
+            keywords.executeBatch();
+            keywords.clearBatch();
+            con.commit();
+            keywordscount=0;
+            ingredients.executeBatch();
+            ingredients.clearBatch();
+            con.commit();
+            ingredientscount=0;
+            instruction.executeBatch();
+            instruction.clearBatch();
+            con.commit();
+            instructioncount=0;
+        } catch (SQLException e){
+            giveException(e);
+        }
+        for (Map.Entry<Integer, List<String>> entry : favoritesCache.entrySet()) {
+            int RecipesId = entry.getKey();
+            String[] favoriteId = entry.getValue().toArray(new String[0]);
+            fillfavorite(RecipesId, favoriteId);
+            favoritecount += favoriteId.length;
+            if (favoritecount >= 10000) {
+                try {
+                    favorite.executeBatch();
+                    favorite.clearBatch();
+                    con.commit();
+                } catch (SQLException e) {
+                    giveException(e);
+                }
+                favoritecount = 0;
+            }
+        }
+        if (favoritecount > 0) {
+            try {
+                favorite.executeBatch();
+                favorite.clearBatch();
+                con.commit();
+            } catch (SQLException e) {
+                giveException(e);
+            }
+        }*/
+    }
+    private static void opendatabase(){
+        try {
+            Class.forName("org.postgresql.Driver");
+        } catch(Exception e) {
+            System.err.println("Cannot find the Postgres driver. Check CLASSPATH.");
+            System.exit(1);
+        }
+        String url = "jdbc:postgresql://" + host + "/" + dbname;
+        Properties props = new Properties();
+        props.setProperty("user", user);
+        props.setProperty("password", pwd);
+        try {
+            con = DriverManager.getConnection(url, props);
+            con.setAutoCommit(false);
+        } catch (SQLException e) {
+            System.err.println("Database connection failed");
+            System.err.println(e.getMessage());
+            System.exit(1);
+        }
+    }
+    private static void closedatabase(){
+        if (con != null) {
+            try {
+                if (keywords != null) {keywords.close();}
+                if (ingredients != null) {ingredients.close();}
+                if (nutrition != null) {nutrition.close();}
+                if (descriptions != null) {descriptions.close();}
+                if (favorite != null) {favorite.close();}
+                if (times!=null) {times.close();}
+                if (reviews != null) {reviews.close();}
+                if (recipes != null) {recipes.close();}
+                if (users!=null) {users.close();}
+                if (followers != null) {followers.close();}
+                if (followings != null) {followings.close();}
+                if (likesreviews != null) {likesreviews.close();}
+                if (instruction!=null){instruction.close();}
+                con.close();
+                con = null;
+            } catch (Exception e) {
+                System.out.println("关闭数据库遇到错误");
+                System.out.println(e.getMessage());
+            }
+        }
+    }
+    private static int returnInt(String s){
+        if (s.isEmpty()==false) {
+            try {
+                int f = Integer.parseInt(s.substring(0,s.length()-2));
+                return f;
+            } catch (NumberFormatException e) {
+                return -1;
+            }
+        } else return -1;
+    }
+    private static float returnfloat(String s){
+        if (s.isEmpty()==false) {
+            try {
+                float f = Float.parseFloat(s);
+                return f;
+            } catch (NumberFormatException e) {
+                return -1;
+            }
+        } else return -1;
+    }
+    private static void giveException(SQLException e){
+        System.out.println("批处理添加数据时出错"+e.getMessage());
+        SQLException next = e.getNextException();
+        while (next != null) {
+            System.out.println("下一个异常: " + next.getMessage());
+            next = next.getNextException();
+        }
+        e.printStackTrace();
+        System.out.println(count);
+        System.exit(1);
+    }
+    private static void SettingSQL(){
+        try {
+            String sql = "insert into USERS(AuthorId, AuthorName, Gender, Age, Followers, Following) values (?,?,?,?,?,?);";
+            users = con.prepareStatement(sql);
+            String sql2 = "insert into USER_FOllOWING(AuthorId, FollowingId) values(?,?);";
+            followings = con.prepareStatement(sql2);
+            String sql3 = "insert into USER_FOLLOWERS(Authorid, followerid) values (?,?);";
+            followers = con.prepareStatement(sql3);
+            String sql4 = "insert into RECIPES(RecipeId, Name, AuthorId) values (?,?,?);";
+            recipes = con.prepareStatement(sql4);
+            String sql5 = "insert into RECIPE_FAVORITE(RecipeId, FavoriteUsers) values(,);";
+            favorite = con.prepareStatement(sql5);
+            String sql6 = "insert into RECIPE_KEYWORDS(RecipeId, KeyWord) values (?,?);";
+            keywords = con.prepareStatement(sql6);
+            String sql7 = "insert into RECIPE_INGREDIENTS(RecipeId, IngredientPart) values (,);";
+            ingredients = con.prepareStatement(sql7);
+            String sql8 = "insert into RECIPE_NUTRITION(RecipeId, Calories, FatContent, SaturatedFatContent, CholesterolContent, SodiumContent, CarbohydrateContent, FiberContent, SugarContent, ProteinContent) values(?,?,?,?,?,?,?,?,?,?);";
+            nutrition = con.prepareStatement(sql8);
+            String sql9 = "insert into RECIPE_DESCRIPTIONS(RecipeId, Description, RecipeServings, RecipeYields, RecipeCategory, DataPublished, AggregatedRating, ReviewCount) values (?,?,?,?,?,?,?,?);";
+            descriptions = con.prepareStatement(sql9);
+            String sql10 = "insert into RECIPE_INSTRUCTIONS(recipeid, step, recipeinstrutions) values (?,?,?);";
+            instruction = con.prepareStatement(sql10);
+            String sql11 = "insert into RECIPE_TIMES(RecipeId, CookTime, PrepTime, TotalTime) values(?,?,?,?);";
+            times = con.prepareStatement(sql11);
+        } catch (Exception e){
+            System.out.println("there is something when create sql statement");
+        }
+    }
+    private static void recipeSQL(){
+
+    }
+    private static void userSQL(int AuthorId,String AuthorName,String Gender,int age,int s1,int s2,String[]followersId,String[]followingsId){
+        usercount++;
+        fillusers(AuthorId,AuthorName,Gender,age,s1,s2);
+        fillfollowers(AuthorId,followersId);
+        fillfollowings(AuthorId,followingsId);
+        if (usercount>=3000){
+            try {
+                users.executeBatch();
+            } catch (SQLException e){
+                giveException(e);
+            }
+            usercount=0;
+            if (followingcount>=10000){
+                try {
+                    followings.executeBatch();
+                } catch (SQLException e){
+                    giveException(e);
+                }
+                followingcount=0;
+            }
+            if (followerscount>=10000){
+                try{
+                    followers.executeBatch();
+                }catch (SQLException e){
+                    giveException(e);
+                }
+            }
+        }
+    }
+    private static void gouzao(String[] s1,String substring){
+        if (substring.indexOf("\"\", \"\"")<0) {
+            s1 = new String[1];
+            s1[0] = substring;
+        } else {
+            s1 = substring.split("\"\", \"\"");
+            s1[0] = s1[0].substring(2, s1[0].length());
+            s1[s1.length - 1] = s1[s1.length - 1].substring(0, s1[s1.length - 1].length() - 2);
         }
     }
     private static void fillrecipes(int RecipeId,String name,int AuthorId){
@@ -465,380 +770,51 @@ public class OurLoader {
             System.out.println("there is something when put the data into the database");
         }
     }
-    private static void readofrecipes(String csvPaths) {
-        Set<Integer> seen = new HashSet<>();
-        Map<Integer, List<String>> favoritesCache = new HashMap<>();
-        try{
-            String sql1 = "insert into RECIPES(RecipeId, Name, AuthorId) values (?,?,?);";
-            recipes = con.prepareStatement(sql1);
-            String sql2 = "insert into RECIPE_FAVORITE(RecipeId, FavoriteUsers) values(,);";
-            favorite = con.prepareStatement(sql2);
-            String sql3 = "insert into RECIPE_KEYWORDS(RecipeId, KeyWord) values (?,?);";
-            keywords = con.prepareStatement(sql3);
-            String sql4 = "insert into RECIPE_INGREDIENTS(RecipeId, IngredientPart) values (,);";
-            ingredients = con.prepareStatement(sql4);
-            String sql5 = "insert into RECIPE_NUTRITION(RecipeId, Calories, FatContent, SaturatedFatContent, CholesterolContent, SodiumContent, CarbohydrateContent, FiberContent, SugarContent, ProteinContent) values(?,?,?,?,?,?,?,?,?,?);";
-            nutrition = con.prepareStatement(sql5);
-            String sql6 = "insert into RECIPE_DESCRIPTIONS(RecipeId, Description, RecipeServings, RecipeYields, RecipeCategory, DataPublished, AggregatedRating, ReviewCount) values (?,?,?,?,?,?,?,?);";
-            descriptions = con.prepareStatement(sql6);
-            String sql7 = "insert into RECIPE_INSTRUCTIONS(recipeid, step, recipeinstrutions) values (?,?,?);";
-            instruction = con.prepareStatement(sql7);
-            String sql8 = "insert into RECIPE_TIMES(RecipeId, CookTime, PrepTime, TotalTime) values(?,?,?,?);";
-            times = con.prepareStatement(sql8);
+    private static void fillusers(int AuthorId,String AuthorName,String gender,int age,int s1,int s2){
+        try {
+            if (AuthorId!=-1) {
+                users.setInt(1, AuthorId);
+                if (!AuthorName.isEmpty())users.setString(2, AuthorName); else users.setNull(2,java.sql.Types.VARCHAR);
+                if (!gender.isEmpty())users.setString(3, gender);else users.setNull(3,java.sql.Types.VARCHAR);
+                if (age!=-1)users.setInt(4, age);else users.setNull(4,java.sql.Types.INTEGER);
+                if (s1!=-1)users.setInt(5, s1);else users.setNull(5,java.sql.Types.INTEGER);
+                if (s2!=-1)users.setInt(6, s2);else users.setNull(6,java.sql.Types.INTEGER);
+                users.addBatch();
+            }
         } catch (Exception e){
-            System.out.println("there is something when create sql statement");
+            System.out.println("there is something when put the data into the database");
         }
-        int i = 0;
-        int RecipeId = 0;
-        String Name = "";
-        int AuthorId = 0;
-        String AuthorName = "";
-        String CookTime = "";
-        String PrepTime = "";
-        String TotalTime = "";
-        String DatePublished = "";
-        String Description = "";
-        String RecipeCategory = "";
-        float AggregatedRating = 0;
-        int ReviewCount = 0;
-        float[] Content = new float[9];
-        int RecipeServings = 0;
-        float RecipeYield = 0;
-        String[] Keywords = new String[1];
-        Keywords[0] = "null";
-        String[] Ingredients = new String[1];
-        Ingredients[0] = "null";
-        String[] RecipeInstructions = new String[1];
-        RecipeInstructions[0] = "null";
-        String[] FavoriteUsers = new String[1];
-        FavoriteUsers[0] = "null";
-        try (BufferedReader br = new BufferedReader(new FileReader(csvPaths))) {
-            String line;
-            String nextline = br.readLine();
-            String strHolder = "";
-            boolean isHeader = true;  // 跳过表头
-            while (true) {
-                line = nextline;
-                nextline = br.readLine();
-                if (isHeader) {
-                    isHeader = false;
+    }
+    private static void fillfollowings(int AuthorId,String[] FolliowingsId){
+        for (String s :FolliowingsId){
+            followingcount++;
+            try{
+                if ("null".equals(s)){
                     continue;
+                } else{
+                    followings.setInt(1,AuthorId);
+                    followings.setInt(2,Integer.parseInt(s));
+                    followings.addBatch();
                 }
-                FavoriteUsers = new String[1];
-                FavoriteUsers[0] = "null";
-                if (nextline!=null){
-                   String text = nextline.split(",")[0];
-                   if ((!text.matches("\\d+"))) {
-                       strHolder = strHolder+line;
-                       continue;
-                   }
-                }
-                String text2 = line.split(",")[0];
-                if (text2==null||text2.isBlank()||(!text2.matches("\\d"))){
-                    line = strHolder+line;
-                }
-                try {
-                    i++;
-                    strHolder = "";
-                    String[] columns1 = line.split("\"\"\"");
-                    if (columns1.length == 2) {
-                        FavoriteUsers = columns1[1].split(",");
-                    } else {
-                        FavoriteUsers[0] = "null";
-                    }
-                    String[] columns2 = line.split("\"c\\(");
-                    String[] columns3 = columns2[0].split("\"");
-                    if (columns3.length == 1) {
-                        String[] columns4 = columns2[0].split(",");
-                        RecipeId = Integer.parseInt(columns4[0]);
-                        Name = columns4[1];
-                        System.out.println(columns4[2]);
-                        AuthorId = Integer.parseInt(columns4[2]);
-                        AuthorName = columns4[3];
-                        CookTime = columns4[4];
-                        PrepTime = columns4[5];
-                        TotalTime = columns4[6];
-                        DatePublished = columns4[7];
-                        Description = columns4[8];
-                        RecipeCategory = columns4[9];
-                    } else if (columns3.length == 3) {
-                        String[] columns6 = columns3[0].split(",");
-                        if (columns6.length == 1) {
-                            RecipeId = Integer.parseInt(columns6[0]);
-                            Name = columns3[1];
-                            String[] columns4 = columns3[2].split(",");
-                            System.out.println(columns3[2]);
-                            AuthorId = Integer.parseInt(columns4[1]);
-                            AuthorName = columns4[2];
-                            CookTime = columns4[3];
-                            PrepTime = columns4[4];
-                            TotalTime = columns4[5];
-                            DatePublished = columns4[6];
-                            Description = columns4[7];
-                            RecipeCategory = columns4[8];
-                        } else{
-                            String[] columns4 = columns3[0].split(",");
-                            RecipeId = Integer.parseInt(columns4[0]);
-                            Name = columns4[1];
-                            AuthorId = Integer.parseInt(columns4[2]);
-                            AuthorName = columns4[3];
-                            CookTime = columns4[4];
-                            PrepTime = columns4[5];
-                            TotalTime = columns4[6];
-                            DatePublished = columns4[7];
-                            Description = columns3[1];
-                            RecipeCategory = columns3[2].substring(1, columns3[2].length() - 1);
-                        }
-                    } else{
-                        RecipeId = Integer.parseInt(columns3[0].split(",")[0]);
-                        Name = columns3[1];
-                        String[] columns4 = columns3[2].split(",");
-                        System.out.println(columns3[2]);
-                        AuthorId = Integer.parseInt(columns4[1]);
-                        AuthorName = columns4[2];
-                        CookTime = columns4[3];
-                        PrepTime = columns4[4];
-                        TotalTime = columns4[5];
-                        DatePublished = columns4[6];
-                        Description = columns3[3];
-                        RecipeCategory = columns3[4].substring(1, columns3[4].length() - 1);
-                    }
-                    if (columns2.length==4) {
-                        String[] c2 = columns2[1].split("\\)\",")[0].split("\"\"");
-                        Keywords = new String[(c2.length + 1) / 2];
-                        int point = 0;
-                        int j = 1;
-                        while (point < Keywords.length) {
-                            Keywords[point] = c2[j];
-                            point++;
-                            j += 2;
-                        }
-                        String[] columns5 = columns2[2].split("\\)\",");
-                        String[] c3 = columns5[0].split("\"\"");
-                        Ingredients = new String[(c3.length + 1) / 2];
-                        point = 0;
-                        j = 1;
-                        while (point < Ingredients.length) {
-                            Ingredients[point] = c3[j];
-                            point++;
-                            j += 2;
-                        }
-                        String[] columns6 = columns5[1].split(",", -1);
-                        AggregatedRating = returnfloat(columns6[0]);
-                        ReviewCount = (int) returnfloat(columns6[1]);
-                        Content[0] = returnfloat(columns6[2]);
-                        Content[1] = returnfloat(columns6[3]);
-                        Content[2] = returnfloat(columns6[4]);
-                        Content[3] = returnfloat(columns6[5]);
-                        Content[4] = returnfloat(columns6[6]);
-                        Content[5] = returnfloat(columns6[7]);
-                        Content[6] = returnfloat(columns6[8]);
-                        Content[7] = returnfloat(columns6[9]);
-                        Content[8] = returnfloat(columns6[10]);
-                        RecipeServings = (int) returnfloat(columns6[11]);
-                        RecipeYield = returnfloat(columns6[12]);
-                        String[] c1 = columns2[3].split("\\)\",")[0].split("\"\",");
-                        RecipeInstructions = new String[(c1.length)];
-                        for (int k = 1; k < c1.length - 1; k++) {
-                            RecipeInstructions[k] = c1[k].substring(3);
-                        }
-                        RecipeInstructions[0] = c1[0].substring(2);
-                        RecipeInstructions[c1.length - 1] = c1[c1.length - 1].substring(3, c1[c1.length - 1].length() - 2);
-                    } else{
-
-                    }
-                    if (FavoriteUsers.length == 1) {
-                        if (FavoriteUsers[0].equals("null")) {
-                            ReviewCount = 0;
-                        } else {
-                            try {
-                                ReviewCount = Integer.parseInt(FavoriteUsers[0]);
-                            } catch (NumberFormatException e) {
-                                System.out.println(line);
-                                for (String s: FavoriteUsers) {
-                                    System.out.println(s);
-                                }
-                                System.exit(0);
-                            }
-                        }
-                    }
-                    System.out.println(line);
-                    System.out.println(RecipeId + " " + Name + " " + AuthorId + " " + AuthorName + " " + CookTime + " " + PrepTime + " " + TotalTime + " " + DatePublished);
-                    System.out.println(Description);
-                    System.out.println(RecipeCategory);
-                    for (String s : Keywords) {
-                        System.out.println(s);
-                    }
-                    for (String s : Ingredients) {
-                        System.out.println(s);
-                    }
-                    System.out.println(AggregatedRating + " " + ReviewCount);
-                    for (float b : Content) {
-                        System.out.println(b);
-                    }
-                    System.out.println(RecipeServings + " " + RecipeYield);
-                    for (String s : RecipeInstructions) {
-                        System.out.println(s);
-                    }
-                    for (String s : FavoriteUsers) {
-                        System.out.println(s);
-                    }
-                    System.out.println();
-                    if (RecipeId==39) {
-                        System.exit(0);
-                    }
-
-
-                    /*fillrecipes(RecipeId,Name,AuthorId);
-                    favoritesCache.put(AuthorId, Arrays.asList(FavoriteUsers));
-                    fillkeywords(RecipeId,Keywords);
-                    fillingredients(RecipeId,Ingredients);
-                    fillnutrition(RecipeId,Content);
-                    filldescription(RecipeId,Description,RecipeServings,RecipeYield,RecipeCategory,DatePublished,AggregatedRating,ReviewCount);
-                    fillinstructions(RecipeId,RecipeInstructions);
-                    filltimes(RecipeId,CookTime,PrepTime,TotalTime);
-                    try {
-                        if (i >= 5000) {
-                            recipes.executeBatch();
-                            recipes.clearBatch();
-                            con.commit();
-                            nutrition.executeBatch();
-                            nutrition.clearBatch();
-                            con.commit();
-                            descriptions.executeBatch();
-                            descriptions.clearBatch();
-                            con.commit();
-                            times.executeBatch();
-                            times.clearBatch();
-                            con.commit();
-                            if (keywordscount >= 10000) {
-                                keywords.executeBatch();
-                                keywords.clearBatch();
-                                con.commit();
-                                keywordscount = 0;
-                            }
-                            if (ingredientscount >= 10000) {
-                                ingredients.executeBatch();
-                                ingredients.clearBatch();
-                                con.commit();
-                                ingredientscount = 0;
-                            }
-                            if (instructioncount >= 10000) {
-                                instruction.executeBatch();
-                                instruction.clearBatch();
-                                con.commit();
-                                instructioncount = 0;
-                            }
-                        }
-                    } catch (SQLException ex) {
-                        giveException(ex);
-                    }*/
-                    if (nextline == null) {
-                        break;
-                    }
-                } catch (Exception e){
-                    System.out.println(line);
-                    System.out.println("未知错误？？？？？？？");
-                    e.printStackTrace();
-                    System.exit(0);
-                }
-            }
-        } catch (IOException e) {
-            System.err.println("Error reading " + csvPaths + ": " + e.getMessage());
-        }
-        /*try {
-            recipes.executeBatch();
-            recipes.clearBatch();
-            con.commit();
-            nutrition.executeBatch();
-            nutrition.clearBatch();
-            con.commit();
-            descriptions.executeBatch();
-            descriptions.clearBatch();
-            con.commit();
-            times.executeBatch();
-            times.clearBatch();
-            con.commit();
-            keywords.executeBatch();
-            keywords.clearBatch();
-            con.commit();
-            keywordscount=0;
-            ingredients.executeBatch();
-            ingredients.clearBatch();
-            con.commit();
-            ingredientscount=0;
-            instruction.executeBatch();
-            instruction.clearBatch();
-            con.commit();
-            instructioncount=0;
-        } catch (SQLException e){
-            giveException(e);
-        }
-        for (Map.Entry<Integer, List<String>> entry : favoritesCache.entrySet()) {
-            int RecipesId = entry.getKey();
-            String[] favoriteId = entry.getValue().toArray(new String[0]);
-            fillfavorite(RecipesId, favoriteId);
-            favoritecount += favoriteId.length;
-            if (favoritecount >= 10000) {
-                try {
-                    favorite.executeBatch();
-                    favorite.clearBatch();
-                    con.commit();
-                } catch (SQLException e) {
-                    giveException(e);
-                }
-                favoritecount = 0;
+            } catch (Exception e){
+                System.out.println("there is something when put the data into the database");
             }
         }
-        if (favoritecount > 0) {
+    }
+    private static void fillfollowers(int AuthorId,String[] FollowersId){
+        for (String s :FollowersId){
+            followerscount++;
             try {
-                favorite.executeBatch();
-                favorite.clearBatch();
-                con.commit();
-            } catch (SQLException e) {
-                giveException(e);
+                if ("null".equals(s)){
+                    continue;
+                } else{
+                    followers.setInt(1,AuthorId);
+                    followers.setInt(2,Integer.parseInt(s));
+                    followers.addBatch();
+                }
+            } catch (Exception e){
+                System.out.println("there is something when put the data into the database");
             }
-        }*/
-    }
-    private static void opendatabase(){
-        try {
-            Class.forName("org.postgresql.Driver");
-        } catch(Exception e) {
-            System.err.println("Cannot find the Postgres driver. Check CLASSPATH.");
-            System.exit(1);
         }
-        String url = "jdbc:postgresql://" + host + "/" + dbname;
-        Properties props = new Properties();
-        props.setProperty("user", user);
-        props.setProperty("password", pwd);
-        try {
-            con = DriverManager.getConnection(url, props);
-            con.setAutoCommit(false);
-        } catch (SQLException e) {
-            System.err.println("Database connection failed");
-            System.err.println(e.getMessage());
-            System.exit(1);
-        }
-    }
-    private static float returnfloat(String s){
-        if (s.isBlank()==false) {
-            try {
-                float f = Float.parseFloat(s);
-                return f;
-            } catch (NumberFormatException e) {
-                return -1;
-            }
-        } else return 0;
-    }
-    private static void giveException(SQLException e){
-        System.out.println("批处理添加数据时出错"+e.getMessage());
-        SQLException next = e.getNextException();
-        while (next != null) {
-            System.out.println("下一个异常: " + next.getMessage());
-            next = next.getNextException();
-        }
-        e.printStackTrace();
-        System.out.println(count);
-        System.exit(1);
     }
 }
