@@ -45,6 +45,8 @@ public class OurLoader {
                 "data/reviews.csv",
         };
         opendatabase();
+        droptables();
+        createtables();
         SettingSQL();
         long userstart = System.currentTimeMillis();
         readofusers(csvPaths[0]);
@@ -879,6 +881,168 @@ public class OurLoader {
             } catch (Exception e){
                 System.out.println("there is something when put the data into the database");
             }
+        }
+    }
+    private static void createtables(){
+        String sql1 = "create table USERS(\n" +
+                "    AuthorId integer primary key,\n" +
+                "    AuthorName varchar  ,\n" +
+                "    Gender varchar ,\n" +
+                "    Age integer check(Age>=0),\n" +
+                "    Followers integer,\n" +
+                "    Following integer\n" +
+                ");";
+        String sql2 = "create table USER_FOllOWING(\n" +
+                "    AuthorId integer  ,\n" +
+                "    FollowingId integer  ,\n" +
+                "    foreign key (AuthorId) references USERS(AuthorId) deferrable initially deferred,\n" +
+                "    foreign key (FollowingId) references USERS(AuthorId) deferrable initially deferred,\n" +
+                "    primary key (AuthorId,FollowingId)\n" +
+                ");";
+        String sql3 = "create table USER_FOLLOWERS(\n" +
+                "    AuthorId integer  ,\n" +
+                "    FollowerId integer  ,\n" +
+                "    foreign key (AuthorId) references USERS(AuthorId) deferrable initially deferred,\n" +
+                "    foreign key (FollowerId) references USERS(AuthorId) deferrable initially deferred,\n" +
+                "    primary key (AuthorId,FollowerId)\n" +
+                ");";
+        String sql4 = "create table RECIPES (\n" +
+                "    RecipeId integer primary key ,\n" +
+                "    Name varchar  ,\n" +
+                "    AuthorId integer ,\n" +
+                "    AuthorName varchar,\n" +
+                "    foreign key (AuthorId) references USERS(AuthorId)\n" +
+                ");";
+        String sql5 = "create table RECIPE_FAVORITE(\n" +
+                "    RecipeId integer ,\n" +
+                "    FavoriteUsers integer,\n" +
+                "    foreign key (RecipeId) references RECIPES(RecipeId),\n" +
+                "    foreign key (FavoriteUsers) references USERS(AuthorId),\n" +
+                "    primary key (RecipeId,FavoriteUsers)\n" +
+                ");";
+        String sql6 = "create table RECIPE_KEYWORDS(\n" +
+                "    RecipeId integer  ,\n" +
+                "    KeyWord varchar  ,\n" +
+                "    Sequence integer ,\n" +
+                "    foreign key (RecipeId) references RECIPES(RecipeId),\n" +
+                "    primary key (RecipeId,Sequence)\n" +
+                ");";
+        String sql7 = "create table RECIPE_INGREDIENTS(\n" +
+                "    RecipeId integer ,\n" +
+                "    IngredientPart varchar ,\n" +
+                "    Sequence integer,\n" +
+                "    foreign key (RecipeId) references RECIPES(RecipeId),\n" +
+                "    primary key (RecipeId,Sequence)\n" +
+                ");";
+        String sql8 = "create table RECIPE_NUTRITION(\n" +
+                "    RecipeId integer primary key ,\n" +
+                "    Calories numeric  ,\n" +
+                "    FatContent numeric  ,\n" +
+                "    SaturatedFatContent numeric ,\n" +
+                "    CholesterolContent numeric  ,\n" +
+                "    SodiumContent numeric  ,\n" +
+                "    CarbohydrateContent numeric  ,\n" +
+                "    FiberContent numeric  ,\n" +
+                "    SugarContent numeric  ,\n" +
+                "    ProteinContent numeric  ,\n" +
+                "    foreign key (RecipeId) references RECIPES(RecipeId)\n" +
+                ");";
+        String sql9 = "create table RECIPE_DESCRIPTIONS(\n" +
+                "    RecipeId integer primary key ,\n" +
+                "    Description varchar ,\n" +
+                "    RecipeServings integer  ,\n" +
+                "    RecipeYields numeric  ,\n" +
+                "    RecipeCategory varchar  ,\n" +
+                "    DataPublished varchar  ,\n" +
+                "    AggregatedRating numeric ,\n" +
+                "    ReviewCount numeric ,\n" +
+                "    foreign key (RecipeId) references RECIPES(RecipeId)\n" +
+                ");";
+        String sql10 = "create table RECIPE_INSTRUCTIONS(\n" +
+                "    RecipeId integer ,\n" +
+                "    Step integer,\n" +
+                "    RecipeInstrutions varchar  ,\n" +
+                "    foreign key (RecipeId) references RECIPES(RecipeId),\n" +
+                "    primary key (RecipeId,Step)\n" +
+                ");";
+        String sql11 = "create table RECIPE_TIMES(\n" +
+                "    RecipeId integer primary key ,\n" +
+                "    CookTime varchar  ,\n" +
+                "    PrepTime varchar  ,\n" +
+                "    TotalTime varchar  ,\n" +
+                "    foreign key (RecipeId) references RECIPES(RecipeId)\n" +
+                ");";
+        String sql12 = "create table REVIEWS(\n" +
+                "    ReviewId integer primary key ,\n" +
+                "    RecipeId integer ,\n" +
+                "    AuthorId integer ,\n" +
+                "    AuthorName varchar,\n" +
+                "    Rating numeric  ,\n" +
+                "    Review varchar ,\n" +
+                "    DataSubmitted varchar  ,\n" +
+                "    DataModified varchar  ,\n" +
+                "    foreign key (RecipeId) references RECIPES(RecipeId),\n" +
+                "    foreign key (AuthorId) references USERS(AuthorId)\n" +
+                ");";
+        String sql13 = "create table USER_LIKES_REVIEWS(\n" +
+                "    ReviewId integer ,\n" +
+                "    LikeReviewAuthor integer ,\n" +
+                "    foreign key (ReviewId) references REVIEWS(ReviewId) deferrable initially deferred,\n" +
+                "    foreign key (LikeReviewAuthor) references  USERS(AuthorId),\n" +
+                "    primary key (ReviewId,LikeReviewAuthor)\n" +
+                ");";
+        try {
+            Statement stmt = con.createStatement();
+            stmt.executeUpdate(sql1);
+            stmt.executeUpdate(sql2);
+            stmt.executeUpdate(sql3);
+            stmt.executeUpdate(sql4);
+            stmt.executeUpdate(sql5);
+            stmt.executeUpdate(sql6);
+            stmt.executeUpdate(sql7);
+            stmt.executeUpdate(sql8);
+            stmt.executeUpdate(sql9);
+            stmt.executeUpdate(sql10);
+            stmt.executeUpdate(sql11);
+            stmt.executeUpdate(sql12);
+            stmt.executeUpdate(sql13);
+            con.commit();
+        } catch (Exception e){
+            System.out.println("create表格时失败");
+        }
+    }
+    private static void droptables(){
+        String sql1 = "DROP TABLE IF EXISTS recipe_keywords      CASCADE;";
+        String sql2 = "DROP TABLE IF EXISTS recipe_ingredients   CASCADE;";
+        String sql3 = "DROP TABLE IF EXISTS recipe_nutrition     CASCADE;";
+        String sql4 = "DROP TABLE IF EXISTS recipe_descriptions  CASCADE;";
+        String sql5 = "DROP TABLE IF EXISTS recipe_favorite      CASCADE;";
+        String sql6 = "DROP TABLE IF EXISTS recipe_times         CASCADE;";
+        String sql7 = "DROP TABLE IF EXISTS reviews              CASCADE;";
+        String sql8 = "DROP TABLE IF EXISTS recipes              CASCADE;";
+        String sql9 = "DROP TABLE IF EXISTS users                CASCADE;";
+        String sql10 = "DROP TABLE IF EXISTS user_likes_reviews  CASCADE;";
+        String sql11 = "DROP TABLE IF EXISTS user_followers      CASCADE;";
+        String sql12 = "DROP TABLE IF EXISTS user_following      CASCADE;";
+        String sql13 = "DROP TABLE IF EXISTS recipe_instructions CASCADE;";
+        try {
+            Statement stmt = con.createStatement();
+            stmt.executeUpdate(sql1);
+            stmt.executeUpdate(sql2);
+            stmt.executeUpdate(sql3);
+            stmt.executeUpdate(sql4);
+            stmt.executeUpdate(sql5);
+            stmt.executeUpdate(sql6);
+            stmt.executeUpdate(sql7);
+            stmt.executeUpdate(sql8);
+            stmt.executeUpdate(sql9);
+            stmt.executeUpdate(sql10);
+            stmt.executeUpdate(sql11);
+            stmt.executeUpdate(sql12);
+            stmt.executeUpdate(sql13);
+            con.commit();
+        } catch (Exception e){
+            System.out.println("drop表格时失败");
         }
     }
 }
