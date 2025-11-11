@@ -48,7 +48,7 @@ public class OurLoader {
         readofusers(csvPaths[0]);
         long userend = System.currentTimeMillis();
         System.out.println("导入user文件消耗的时间是"+(userend - userstart)+"ms");
-        /*long recipestart = System.currentTimeMillis();
+        /*long recipestart = System.currentTimeMillis();//
         readofrecipes(csvPaths[1]);
         long recipesend = System.currentTimeMillis();
         System.out.println("导入recipe文件消耗的时间是"+(recipesend - recipestart)+"ms");
