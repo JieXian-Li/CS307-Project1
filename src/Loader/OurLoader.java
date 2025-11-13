@@ -145,7 +145,6 @@ public class OurLoader {
     }
 
     private static void readofreviews(String csvPaths) {
-        int[] seen = new int[1410000];
         int i = 0;
         try (BufferedReader br = new BufferedReader(new FileReader(csvPaths))) {
             i++;
@@ -199,9 +198,6 @@ public class OurLoader {
                     StringBuilder sb = new StringBuilder(s);
                     String[] s1 = sb.toString().split(",");
                     reviewId = Integer.parseInt(s1[0]);
-                    if (reviewId>0 && seen[reviewId]==0){
-                        seen[reviewId] = 1;
-                    } else continue;
                     recipeId = returnInt(s1[1]);
                     AuthorId = Integer.parseInt(s1[2]);
                     int cha = 0;
@@ -246,7 +242,6 @@ public class OurLoader {
         }
     }
     private static void readofrecipes(String csvPaths) {
-        int[]seen =  new int[530000];
         try (BufferedReader br = new BufferedReader(new FileReader(csvPaths))) {
             String line;
             String nextline = br.readLine();
@@ -319,9 +314,6 @@ public class OurLoader {
                     int cha3 = 0;
                     int cha4 = 0;
                     RecipeId = Integer.parseInt(s1[0]);
-                    if (RecipeId>0 && seen[RecipeId]==0){
-                        seen[RecipeId]++;
-                    } else continue;
                     if (s1[1].contains("\"")){
                         int index = sb.indexOf(",\"");
                         int index2 = sb.indexOf("\",",index+2);
@@ -336,6 +328,9 @@ public class OurLoader {
                     CookTime = s1[4+cha1];
                     PrepTime = s1[5+cha1];
                     TotalTime = s1[6+cha1];
+                    if (CookTime.isEmpty()&&!PrepTime.isEmpty()&&!TotalTime.isEmpty()){
+                        CookTime = subtract(PrepTime,TotalTime);
+                    }
                     DatePublished =s1[7+cha1];
                     if (s1[8+cha1].contains("\"")){
                         int index = sb.indexOf(",\"");
@@ -411,6 +406,7 @@ public class OurLoader {
                     lastRecipeId = RecipeId;
                     recipeSQL(RecipeId,Name,AuthorId,AuthorName,CookTime,PrepTime,TotalTime,DatePublished,Description, RecipeCategory,AggregatedRating,ReviewCount,Content,RecipeServings,RecipeYield,Keywords,Ingredients, RecipeInstructions,FavoriteUsers);
                 } catch (Exception e){
+                    System.out.println(line);
                     System.out.println(e);
                 }
             }
@@ -522,7 +518,7 @@ public class OurLoader {
             followings = con.prepareStatement(sql2);
             String sql3 = "insert into USER_FOLLOWERS(Authorid, followerid) values (?,?);";
             followers = con.prepareStatement(sql3);
-            String sql4 = "insert into RECIPES(RecipeId, Name, AuthorId,AuthorName) values (?,?,?,?);";
+            String sql4 = "insert into RECIPES(RecipeId, Name, AuthorId) values (?,?,?);";
             recipes = con.prepareStatement(sql4);
             String sql5 = "insert into RECIPE_FAVORITE(RecipeId, FavoriteUsers) values(?,?);";
             favorite = con.prepareStatement(sql5);
@@ -538,7 +534,7 @@ public class OurLoader {
             instruction = con.prepareStatement(sql10);
             String sql11 = "insert into RECIPE_TIMES(RecipeId, CookTime, PrepTime, TotalTime) values(?,?,?,?);";
             times = con.prepareStatement(sql11);
-            String sql12 = "insert into REVIEWS(ReviewId, RecipeId, AuthorId,AuthorName, Rating, Review, DataSubmitted, DataModified)  values (?,?,?,?,?,?,?,?);";
+            String sql12 = "insert into REVIEWS(ReviewId, RecipeId, AuthorId, Rating, Review, DataSubmitted, DataModified)  values (?,?,?,?,?,?,?);";
             reviews = con.prepareStatement(sql12);
             String sql13 = "insert into USER_LIKES_REVIEWS(ReviewId, LikeReviewAuthor) values (?,?);";
             likesreviews = con.prepareStatement(sql13);
@@ -550,11 +546,11 @@ public class OurLoader {
             fillreviews(ReviewId,RecipeId,AuthorId,AuthorName,Rating,Review,DataSubmitted,DataModified);
             filllikes(ReviewId,Likes);
             try {
-                if (reviewscount>=5000){
+                if (reviewscount>=1000){
                     reviews.executeBatch();
                     con.commit();
                     reviews.clearBatch();
-                    if (likesreviewscount>=10000){
+                    if (likesreviewscount>=5000){
                         likesreviews.executeBatch();
                         con.commit();
                         likesreviews.clearBatch();
@@ -578,7 +574,7 @@ public class OurLoader {
         fillinstructions(RecipeId,RecipeInstructions);
         filltimes(RecipeId,CookTime,PrepTime,TotalTime);
         try {
-            if (recipescount >= 5000) {
+            if (recipescount >= 1000) {
                 recipes.executeBatch();
                 nutrition.executeBatch();
                 descriptions.executeBatch();
@@ -588,25 +584,25 @@ public class OurLoader {
                 nutrition.clearBatch();
                 descriptions.clearBatch();
                 times.clearBatch();
-                if (favoritecount>=10000){
+                if (favoritecount>=5000){
                     favorite.executeBatch();
                     con.commit();
                     favorite.clearBatch();
                     favoritecount = 0;
                 }
-                if (keywordscount >= 10000) {
+                if (keywordscount >= 5000) {
                     keywords.executeBatch();
                     con.commit();
                     keywords.clearBatch();
                     keywordscount = 0;
                 }
-                if (ingredientscount >= 10000) {
+                if (ingredientscount >= 5000) {
                     ingredients.executeBatch();
                     con.commit();
                     ingredients.clearBatch();
                     ingredientscount = 0;
                 }
-                if (instructioncount >= 10000) {
+                if (instructioncount >= 5000) {
                     instruction.executeBatch();
                     con.commit();
                     instruction.clearBatch();
@@ -622,7 +618,7 @@ public class OurLoader {
         fillusers(AuthorId,AuthorName,Gender,age,s1,s2);
         fillfollowers(AuthorId,followersId);
         fillfollowings(AuthorId,followingsId);
-        if (usercount>=3000){
+        if (usercount>=1000){
             try {
                 users.executeBatch();
                 users.clearBatch();
@@ -630,7 +626,7 @@ public class OurLoader {
                 giveException(e);
             }
             usercount=0;
-            if (followingcount>=10000){
+            if (followingcount>=5000){
                 try {
                     followings.executeBatch();
                     followings.clearBatch();
@@ -639,7 +635,7 @@ public class OurLoader {
                 }
                 followingcount=0;
             }
-            if (followerscount>=10000){
+            if (followerscount>=5000){
                 try{
                     followers.executeBatch();
                     followers.clearBatch();
@@ -668,11 +664,10 @@ public class OurLoader {
                 reviews.setInt(1,ReviewId);
                 if (RecipeId!=-1) reviews.setInt(2,RecipeId);else reviews.setNull(2,Types.INTEGER);
                 if (AuthorId!=-1) reviews.setInt(3,AuthorId);else reviews.setNull(3,Types.INTEGER);
-                if (!AuthorName.isEmpty()) reviews.setString(4,AuthorName);else reviews.setNull(4,Types.VARCHAR);
-                if (Rating!=-1) reviews.setInt(5,Rating);else reviews.setNull(5,Types.INTEGER);
-                if (!Review.isEmpty()) reviews.setString(6,Review);else reviews.setNull(6,Types.VARCHAR);
-                if (!DataSubmitted.isEmpty()) reviews.setString(7,DataSubmitted);else reviews.setNull(7,Types.VARCHAR);
-                if (!DataModified.isEmpty()) reviews.setString(8,DataModified);else reviews.setNull(8,Types.VARCHAR);
+                if (Rating!=-1) reviews.setInt(4,Rating);else reviews.setNull(5,Types.INTEGER);
+                if (!Review.isEmpty()) reviews.setString(5,Review);else reviews.setNull(6,Types.VARCHAR);
+                if (!DataSubmitted.isEmpty()) reviews.setString(6,DataSubmitted);else reviews.setNull(7,Types.VARCHAR);
+                if (!DataModified.isEmpty()) reviews.setString(7,DataModified);else reviews.setNull(8,Types.VARCHAR);
                 reviews.addBatch();
             }
         } catch (Exception e){
@@ -699,7 +694,6 @@ public class OurLoader {
                 recipes.setInt(1, RecipeId);
                 if (!name.isEmpty())recipes.setString(2, name);else recipes.setNull(2, Types.VARCHAR);
                 if (AuthorId!=-1)recipes.setInt(3, AuthorId);else recipes.setNull(3, Types.INTEGER);
-                if (!AuthorName.isEmpty())recipes.setString(4, AuthorName);else recipes.setNull(4, Types.VARCHAR);
                 recipes.addBatch();
             }
         }catch (Exception e){
@@ -886,7 +880,6 @@ public class OurLoader {
                 "    RecipeId integer primary key ,\n" +
                 "    Name varchar  ,\n" +
                 "    AuthorId integer ,\n" +
-                "    AuthorName varchar,\n" +
                 "    foreign key (AuthorId) references USERS(AuthorId)\n" +
                 ");";
         String sql5 = "create table RECIPE_FAVORITE(\n" +
@@ -942,17 +935,17 @@ public class OurLoader {
                 "    primary key (RecipeId,Step)\n" +
                 ");";
         String sql11 = "create table RECIPE_TIMES(\n" +
-                "    RecipeId integer primary key ,\n" +
+                "    RecipeId integer ,\n" +
                 "    CookTime varchar  ,\n" +
                 "    PrepTime varchar  ,\n" +
                 "    TotalTime varchar  ,\n" +
-                "    foreign key (RecipeId) references RECIPES(RecipeId)\n" +
+                "    foreign key (RecipeId) references RECIPES(RecipeId)  ,\n" +
+                "primary key (RecipeId,TotalTime)\n" +
                 ");";
         String sql12 = "create table REVIEWS(\n" +
                 "    ReviewId integer primary key ,\n" +
                 "    RecipeId integer ,\n" +
                 "    AuthorId integer ,\n" +
-                "    AuthorName varchar,\n" +
                 "    Rating numeric  ,\n" +
                 "    Review varchar ,\n" +
                 "    DataSubmitted varchar  ,\n" +
@@ -1020,5 +1013,73 @@ public class OurLoader {
         } catch (Exception e){
             System.out.println("drop表格时失败");
         }
+    }
+    public static String subtract(String s1, String s2) {
+        try {
+            long sec1 = parseDurationToSeconds(s1);
+            long sec2 = parseDurationToSeconds(s2);
+            long diff = sec2 - sec1;
+            return formatSecondsToDuration(diff);
+        } catch (Exception e){
+            return ("");
+        }
+    }
+    private static long parseDurationToSeconds(String s) {
+        long weeks = 0, days = 0, hours = 0, minutes = 0, seconds = 0;
+        boolean inTime = false;
+        StringBuilder num = new StringBuilder();
+        for (int i = 1; i < s.length(); i++) {
+            char c = s.charAt(i);
+            if (c == 'T') {
+                inTime = true;
+                continue;
+            }
+            if (Character.isDigit(c)) {
+                num.append(c);
+                continue;
+            }
+            long value = Long.parseLong(num.toString());
+            num.setLength(0);
+            switch (c) {
+                case 'W': weeks = value;break;
+                case 'D': days = value;break;
+                case 'H': hours = value;break;
+                case 'M': minutes = value;break;
+                case 'S': seconds = value;break;
+                default: break;
+            }
+        }
+        long total = 0;
+        total += weeks * 7L * 24 * 3600;
+        total += days * 24L * 3600;
+        total += hours * 3600L;
+        total += minutes * 60L;
+        total += seconds;
+        return total;
+    }
+    private static String formatSecondsToDuration(long s) {
+        if (s == 0) {
+            return "PT0S";  // 统一 0 的表示方式
+        }
+        long weeks = s / (7L * 24 * 3600);
+        s %= 7L * 24 * 3600;
+        long days = s / (24L * 3600);
+        s %= 24L * 3600;
+        long hours = s / 3600;
+        s %= 3600;
+        long minutes = s / 60;
+        s %= 60;
+        long seconds = s;
+        StringBuilder sb = new StringBuilder();
+        sb.append('P');
+        if (weeks > 0) sb.append(weeks).append('W');
+        if (days > 0) sb.append(days).append('D');
+        if (hours > 0 || minutes > 0 || seconds > 0) {
+            sb.append('T');
+            if (hours > 0)   sb.append(hours).append('H');
+            if (minutes > 0) sb.append(minutes).append('M');
+            if (seconds > 0) sb.append(seconds).append('S');
+        }
+        return sb.toString();
     }
 }
