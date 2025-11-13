@@ -70,93 +70,63 @@ public class OurLoader {
             String line;
             boolean isHeader = true;  // 跳过表头
             while ((line = br.readLine()) != null) {
-                boolean flag = false;
-                int AuthorId = -1;
-                String AuthorName = "";
-                String Gender = "";
-                int age = -1;
-                int s1 = -1;
-                int s2 = -1;
-                String[] followersId;
-                String[] followingsId;
                 i++;
                 if (isHeader) {
                     isHeader = false;
                     continue;
                 }
-                String[] columns = line.split(",");
-                AuthorId = Integer.parseInt(columns[0]);
-                AuthorName = columns[1];
-                Gender = columns[2];
-                if (((Gender.equals("Male"))||(Gender.equals("Female")))==false) {
-                    String[]s = line.split("\"");
-                    AuthorId = Integer.parseInt((s[0]).split(",")[0]);
-                    AuthorName = s[1];
-                    columns = s[2].split(",");
-                    Gender = columns[1];
-                    age = Integer.parseInt(columns[2]);
-                    s1 = Integer.parseInt(columns[3]);
-                    s2 = Integer.parseInt(columns[4]);
-                } else {
-                    age = Integer.parseInt(columns[3]);
-                    s1 = Integer.parseInt(columns[4]);
-                    s2 = Integer.parseInt(columns[5]);
-                }
-                followersId = new String[1];
-                followingsId = new String[1];
+                boolean flag = false;
+                int AuthorId = -1;
+                String AuthorName = "";
+                String Gender = "";
+                int age = -1;
+                int f1 = -1;
+                int f2 = -1;
+
+                String[] followersId = new String[1];
                 followersId[0] = "null";
+                String[] followingsId = new String[1];
                 followingsId[0] = "null";
-                String [] columns2 = line.split("\"\"\"");
-                if (s1!=0 && s2!=0){
-                    try {
-                        followersId = columns2[1].split(",");
-                        followingsId = columns2[3].split(",");
-                    } catch (Exception e){
-                        int length = columns2.length;
-                        if (length==3){
-                            followersId = columns2[1].split(",");
-                            followingsId[0] = "null";
-                            s2 = 0;
-                        } else if (length==2){
-                            followingsId = columns2[1].split(",");
-                            followersId[0] = "null";
-                            s1 = 0;
-                        } else{
-                            followersId[0] = "null";
-                            followingsId[0] = "null";
-                            s1 = 0;
-                            s2 = 0;
-                        }
-                    }
-                } else if (s1==0){
-                    followersId[0] = "null";
-                    try {
-                        followingsId = columns2[3].split(",");
-                    }catch (Exception e){
-                        followingsId[0] = "null";
-                        s2 = 0;
-                    }
-                } else{
-                    followingsId[0] = "null";
-                    try {
-                        followersId = columns2[1].split(",");
-                    } catch (Exception e){
-                        followersId[0] = "null";
-                        s1 = 0;
-                    }
+                String s = line;
+                StringBuilder sb = new StringBuilder(s);
+                String[] s1 = sb.toString().split(",",-1);
+                AuthorId = Integer.parseInt(s1[0]);
+                int cha = 0;
+                if (s1[1].contains("\"")) {
+                    int index = sb.indexOf(",\"");
+                    int index2 = sb.indexOf("\",", index + 2);
+                    String substring = sb.substring(index + 2, index2);
+                    sb.delete(index, index2 + 1);
+                    AuthorName = substring;
+                    cha--;
+                } else AuthorName = s1[1];
+                s1 = sb.toString().split(",",-1);
+                Gender = s1[2 + cha];
+                age = Integer.parseInt(s1[3 + cha]);
+                f1 = Integer.parseInt(s1[4 + cha]);
+                f2 = Integer.parseInt(s1[5 + cha]);
+                if (s1[6 + cha].contains("\"\"\"")) {
+                    int index = sb.indexOf(",\"\"\"");
+                    int index2 = sb.indexOf("\"\"\",", index + 4);
+                    String substring = sb.substring(index + 4, index2);
+                    sb.delete(index, index2 + 3);
+                    followersId = substring.split(",");
+                    cha--;
+                } else {
+                    f1 = 0;
                 }
-                userSQL(AuthorId,AuthorName,Gender,age,s1,s2,followersId,followingsId);
-                /*System.out.println(line);
-                for (int j = 0; j < followersId.length; j++) {
-                    System.out.print(followersId[j] + " ");
+                s1 = sb.toString().split(",",-1);
+                if (s1[7 + cha].contains("\"\"\"")) {
+                    int index = sb.indexOf(",\"\"\"");
+                    int index2 = sb.indexOf("\"\"\"", index + 4);
+                    String substring = sb.substring(index + 4, index2);
+                    sb.delete(index, index2 + 2);
+                    followingsId = substring.split(",");
+                    cha--;
+                } else {
+                    f2 = 0;
                 }
-                System.out.println();
-                for (int j = 0; j < followingsId.length; j++) {
-                    System.out.print(followingsId[j] + " ");
-                }
-                System.out.println();*/
-                //followerCache.put(AuthorId, Arrays.asList(followersId));
-                //followingCache.put(AuthorId, Arrays.asList(followingsId));
+                userSQL(AuthorId,AuthorName,Gender,age,f1,f2,followersId,followingsId);
             }
         } catch (IOException e) {
             System.err.println("Error reading " + csvPaths + ": " + e.getMessage());
@@ -166,6 +136,9 @@ public class OurLoader {
             followings.executeBatch();
             followers.executeBatch();
             con.commit();
+            users.clearBatch();
+            followings.clearBatch();
+            followers.clearBatch();
         } catch (SQLException e) {
             giveException(e);
         }
@@ -175,12 +148,12 @@ public class OurLoader {
         int[] seen = new int[1410000];
         int i = 0;
         try (BufferedReader br = new BufferedReader(new FileReader(csvPaths))) {
-
             i++;
             String line;
             String nextline = br.readLine();
             boolean isHeader = true;  // 跳过表头
             String strHolder = "";
+            int lastReviewId = -1;
             while (true) {
                 int reviewId = -1;
                 int recipeId = -1;
@@ -202,6 +175,10 @@ public class OurLoader {
                 if (nextline!=null){
                     String text = nextline.split(",")[0];
                     if ((!text.matches("\\d+"))) {
+                        strHolder = strHolder+line;
+                        continue;
+                    }
+                    if (lastReviewId-Integer.parseInt(text)>10||Integer.parseInt(text)-lastReviewId>10) {
                         strHolder = strHolder+line;
                         continue;
                     }
@@ -249,16 +226,10 @@ public class OurLoader {
                     s1 = sb.toString().split(",");
                     DateSubmitted = s1[6+cha];
                     DateModified = s1[7+cha];
+                    lastReviewId = reviewId;
                     reviewSQL(reviewId,recipeId,AuthorId,AuthorName,Rating,Review,DateSubmitted,DateModified,Likes);
                 } catch (Exception e){
-                    /*System.out.println(line);
                     System.out.println("未知错误？？？？？？？");
-                    count++;
-                    System.out.println(count);
-                    e.printStackTrace();*/
-                    if (reviewId>0){
-                        reviewSQL(reviewId,recipeId,AuthorId,AuthorName,Rating,Review,DateSubmitted,DateModified,Likes);
-                    }
                 }
             }
         } catch (IOException e) {
@@ -281,6 +252,7 @@ public class OurLoader {
             String nextline = br.readLine();
             String strHolder = "";
             boolean isHeader = true;  // 跳过表头
+            int lastRecipeId = -1;
             while (true) {
                 int i = 0;
                 int RecipeId = -1;
@@ -319,6 +291,10 @@ public class OurLoader {
                 if (nextline!=null){
                    String text = nextline.split(",")[0];
                    if ((!text.matches("\\d+"))) {
+                       strHolder = strHolder+line;
+                       continue;
+                   }
+                   if ((lastRecipeId-Integer.parseInt(text))>5 || (Integer.parseInt(text)-lastRecipeId)>5) {
                        strHolder = strHolder+line;
                        continue;
                    }
@@ -432,14 +408,10 @@ public class OurLoader {
                         sb.delete(index , index2 + 3);
                         RecipeInstructions = gouzao(RecipeInstructions,substring);
                     }
+                    lastRecipeId = RecipeId;
                     recipeSQL(RecipeId,Name,AuthorId,AuthorName,CookTime,PrepTime,TotalTime,DatePublished,Description, RecipeCategory,AggregatedRating,ReviewCount,Content,RecipeServings,RecipeYield,Keywords,Ingredients, RecipeInstructions,FavoriteUsers);
                 } catch (Exception e){
-                    /*System.out.println(line);
-                    System.out.println("未知错误？？？？？？？");
-                    count++;
-                    System.out.println(count);
-                    e.printStackTrace();*/
-                    if (RecipeId>0) recipeSQL(RecipeId,Name,AuthorId,AuthorName,CookTime,PrepTime,TotalTime,DatePublished,Description, RecipeCategory,AggregatedRating,ReviewCount,Content,RecipeServings,RecipeYield,Keywords,Ingredients, RecipeInstructions,FavoriteUsers);
+                    System.out.println(e);
                 }
             }
         } catch (IOException e) {
@@ -653,6 +625,7 @@ public class OurLoader {
         if (usercount>=3000){
             try {
                 users.executeBatch();
+                users.clearBatch();
             } catch (SQLException e){
                 giveException(e);
             }
@@ -660,6 +633,7 @@ public class OurLoader {
             if (followingcount>=10000){
                 try {
                     followings.executeBatch();
+                    followings.clearBatch();
                 } catch (SQLException e){
                     giveException(e);
                 }
@@ -668,9 +642,11 @@ public class OurLoader {
             if (followerscount>=10000){
                 try{
                     followers.executeBatch();
+                    followers.clearBatch();
                 }catch (SQLException e){
                     giveException(e);
                 }
+                followerscount=0;
             }
         }
     }
