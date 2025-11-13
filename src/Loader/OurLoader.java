@@ -46,7 +46,7 @@ public class OurLoader {
         };
         opendatabase();
         droptables();
-        createtables();
+        createtablesForLoad();
         SettingSQL();
         long userstart = System.currentTimeMillis();
         readofusers(csvPaths[0]);
@@ -61,6 +61,7 @@ public class OurLoader {
         long reviewend = System.currentTimeMillis();
         System.out.println("导入review文件消耗的时间是"+(reviewend - reviewstart)+"ms");
         long end = System.currentTimeMillis();
+        addConstraintsAndIndexes();
         closedatabase();
         System.out.println("消耗的时间是"+(end - start)+"ms");
     }
@@ -1012,6 +1013,274 @@ public class OurLoader {
             con.commit();
         } catch (Exception e){
             System.out.println("drop表格时失败");
+        }
+    }private static void addConstraintsAndIndexes() {
+        opendatabase();
+        try (Statement stmt = con.createStatement()) {
+            stmt.executeUpdate(
+                    "ALTER TABLE users " +
+                            "ADD CONSTRAINT users_pkey PRIMARY KEY (authorid);"
+            );
+            stmt.executeUpdate(
+                    "ALTER TABLE users " +
+                            "ADD CONSTRAINT users_age_nonneg CHECK (age >= 0);"
+            );
+            stmt.executeUpdate(
+                    "ALTER TABLE user_following " +
+                            "ADD CONSTRAINT user_following_pkey PRIMARY KEY (authorid, followingid);"
+            );
+            stmt.executeUpdate(
+                    "ALTER TABLE user_following " +
+                            "ADD CONSTRAINT user_following_author_fk " +
+                            "FOREIGN KEY (authorid) REFERENCES users(authorid) " +
+                            "DEFERRABLE INITIALLY DEFERRED;"
+            );
+            stmt.executeUpdate(
+                    "ALTER TABLE user_following " +
+                            "ADD CONSTRAINT user_following_follow_fk " +
+                            "FOREIGN KEY (followingid) REFERENCES users(authorid) " +
+                            "DEFERRABLE INITIALLY DEFERRED;"
+            );
+            stmt.executeUpdate(
+                    "ALTER TABLE user_followers " +
+                            "ADD CONSTRAINT user_followers_pkey PRIMARY KEY (authorid, followerid);"
+            );
+            stmt.executeUpdate(
+                    "ALTER TABLE user_followers " +
+                            "ADD CONSTRAINT user_followers_author_fk " +
+                            "FOREIGN KEY (authorid) REFERENCES users(authorid) " +
+                            "DEFERRABLE INITIALLY DEFERRED;"
+            );
+            stmt.executeUpdate(
+                    "ALTER TABLE user_followers " +
+                            "ADD CONSTRAINT user_followers_follower_fk " +
+                            "FOREIGN KEY (followerid) REFERENCES users(authorid) " +
+                            "DEFERRABLE INITIALLY DEFERRED;"
+            );
+            stmt.executeUpdate(
+                    "ALTER TABLE recipes " +
+                            "ADD CONSTRAINT recipes_pkey PRIMARY KEY (recipeid);"
+            );
+            stmt.executeUpdate(
+                    "ALTER TABLE recipes " +
+                            "ADD CONSTRAINT recipes_author_fk " +
+                            "FOREIGN KEY (authorid) REFERENCES users(authorid);"
+            );
+            stmt.executeUpdate(
+                    "ALTER TABLE recipe_favorite " +
+                            "ADD CONSTRAINT recipe_favorite_pkey PRIMARY KEY (recipeid, favoriteusers);"
+            );
+            stmt.executeUpdate(
+                    "ALTER TABLE recipe_favorite " +
+                            "ADD CONSTRAINT recipe_favorite_recipe_fk " +
+                            "FOREIGN KEY (recipeid) REFERENCES recipes(recipeid);"
+            );
+            stmt.executeUpdate(
+                    "ALTER TABLE recipe_favorite " +
+                            "ADD CONSTRAINT recipe_favorite_user_fk " +
+                            "FOREIGN KEY (favoriteusers) REFERENCES users(authorid);"
+            );
+            stmt.executeUpdate(
+                    "ALTER TABLE recipe_keywords " +
+                            "ADD CONSTRAINT recipe_keywords_pkey PRIMARY KEY (recipeid, sequence);"
+            );
+            stmt.executeUpdate(
+                    "ALTER TABLE recipe_keywords " +
+                            "ADD CONSTRAINT recipe_keywords_recipe_fk " +
+                            "FOREIGN KEY (recipeid) REFERENCES recipes(recipeid);"
+            );
+            stmt.executeUpdate(
+                    "ALTER TABLE recipe_ingredients " +
+                            "ADD CONSTRAINT recipe_ingredients_pkey PRIMARY KEY (recipeid, sequence);"
+            );
+            stmt.executeUpdate(
+                    "ALTER TABLE recipe_ingredients " +
+                            "ADD CONSTRAINT recipe_ingredients_recipe_fk " +
+                            "FOREIGN KEY (recipeid) REFERENCES recipes(recipeid);"
+            );
+            stmt.executeUpdate(
+                    "ALTER TABLE recipe_nutrition " +
+                            "ADD CONSTRAINT recipe_nutrition_pkey PRIMARY KEY (recipeid);"
+            );
+            stmt.executeUpdate(
+                    "ALTER TABLE recipe_nutrition " +
+                            "ADD CONSTRAINT recipe_nutrition_recipe_fk " +
+                            "FOREIGN KEY (recipeid) REFERENCES recipes(recipeid);"
+            );
+            stmt.executeUpdate(
+                    "ALTER TABLE recipe_descriptions " +
+                            "ADD CONSTRAINT recipe_descriptions_pkey PRIMARY KEY (recipeid);"
+            );
+            stmt.executeUpdate(
+                    "ALTER TABLE recipe_descriptions " +
+                            "ADD CONSTRAINT recipe_descriptions_recipe_fk " +
+                            "FOREIGN KEY (recipeid) REFERENCES recipes(recipeid);"
+            );
+            stmt.executeUpdate(
+                    "ALTER TABLE recipe_instructions " +
+                            "ADD CONSTRAINT recipe_instructions_pkey PRIMARY KEY (recipeid, step);"
+            );
+            stmt.executeUpdate(
+                    "ALTER TABLE recipe_instructions " +
+                            "ADD CONSTRAINT recipe_instructions_recipe_fk " +
+                            "FOREIGN KEY (recipeid) REFERENCES recipes(recipeid);"
+            );
+            stmt.executeUpdate(
+                    "ALTER TABLE recipe_times " +
+                            "ADD CONSTRAINT recipe_times_pkey PRIMARY KEY (recipeid, totaltime);"
+            );
+            stmt.executeUpdate(
+                    "ALTER TABLE recipe_times " +
+                            "ADD CONSTRAINT recipe_times_recipe_fk " +
+                            "FOREIGN KEY (recipeid) REFERENCES recipes(recipeid);"
+            );
+            stmt.executeUpdate(
+                    "ALTER TABLE reviews " +
+                            "ADD CONSTRAINT reviews_pkey PRIMARY KEY (reviewid);"
+            );
+            stmt.executeUpdate(
+                    "ALTER TABLE reviews " +
+                            "ADD CONSTRAINT reviews_recipe_fk " +
+                            "FOREIGN KEY (recipeid) REFERENCES recipes(recipeid);"
+            );
+            stmt.executeUpdate(
+                    "ALTER TABLE reviews " +
+                            "ADD CONSTRAINT reviews_author_fk " +
+                            "FOREIGN KEY (authorid) REFERENCES users(authorid);"
+            );
+            stmt.executeUpdate(
+                    "ALTER TABLE user_likes_reviews " +
+                            "ADD CONSTRAINT user_likes_reviews_pkey PRIMARY KEY (reviewid, likereviewauthor);"
+            );
+            stmt.executeUpdate(
+                    "ALTER TABLE user_likes_reviews " +
+                            "ADD CONSTRAINT user_likes_reviews_review_fk " +
+                            "FOREIGN KEY (reviewid) REFERENCES reviews(reviewid) DEFERRABLE INITIALLY DEFERRED;"
+            );
+            stmt.executeUpdate(
+                    "ALTER TABLE user_likes_reviews " +
+                            "ADD CONSTRAINT user_likes_reviews_author_fk " +
+                            "FOREIGN KEY (likereviewauthor) REFERENCES users(authorid);"
+            );
+        }catch (SQLException e) {
+            System.out.println("addConstraintsAndIndexes 失败：");
+            e.printStackTrace();
+        }
+    }
+    private static void createtablesForLoad() {
+        String sql1 = "create table USERS(\n" +
+                "    AuthorId integer,\n" +
+                "    AuthorName varchar,\n" +
+                "    Gender varchar,\n" +
+                "    Age integer,\n" +
+                "    Followers integer,\n" +
+                "    Following integer\n" +
+                ");";
+
+        String sql2 = "create table USER_FOllOWING(\n" +
+                "    AuthorId integer,\n" +
+                "    FollowingId integer\n" +
+                ");";
+
+        String sql3 = "create table USER_FOLLOWERS(\n" +
+                "    AuthorId integer,\n" +
+                "    FollowerId integer\n" +
+                ");";
+
+        String sql4 = "create table RECIPES (\n" +
+                "    RecipeId integer,\n" +
+                "    Name varchar,\n" +
+                "    AuthorId integer\n" +
+                ");";
+
+        String sql5 = "create table RECIPE_FAVORITE(\n" +
+                "    RecipeId integer,\n" +
+                "    FavoriteUsers integer\n" +
+                ");";
+
+        String sql6 = "create table RECIPE_KEYWORDS(\n" +
+                "    RecipeId integer,\n" +
+                "    KeyWord varchar,\n" +
+                "    Sequence integer\n" +
+                ");";
+
+        String sql7 = "create table RECIPE_INGREDIENTS(\n" +
+                "    RecipeId integer,\n" +
+                "    IngredientPart varchar,\n" +
+                "    Sequence integer\n" +
+                ");";
+
+        String sql8 = "create table RECIPE_NUTRITION(\n" +
+                "    RecipeId integer,\n" +
+                "    Calories numeric,\n" +
+                "    FatContent numeric,\n" +
+                "    SaturatedFatContent numeric,\n" +
+                "    CholesterolContent numeric,\n" +
+                "    SodiumContent numeric,\n" +
+                "    CarbohydrateContent numeric,\n" +
+                "    FiberContent numeric,\n" +
+                "    SugarContent numeric,\n" +
+                "    ProteinContent numeric\n" +
+                ");";
+
+        String sql9 = "create table RECIPE_DESCRIPTIONS(\n" +
+                "    RecipeId integer,\n" +
+                "    Description varchar,\n" +
+                "    RecipeServings integer,\n" +
+                "    RecipeYields numeric,\n" +
+                "    RecipeCategory varchar,\n" +
+                "    DataPublished varchar,\n" +
+                "    AggregatedRating numeric,\n" +
+                "    ReviewCount numeric\n" +
+                ");";
+
+        String sql10 = "create table RECIPE_INSTRUCTIONS(\n" +
+                "    RecipeId integer,\n" +
+                "    Step integer,\n" +
+                "    RecipeInstrutions varchar\n" +
+                ");";
+
+        String sql11 = "create table RECIPE_TIMES(\n" +
+                "    RecipeId integer,\n" +
+                "    CookTime varchar,\n" +
+                "    PrepTime varchar,\n" +
+                "    TotalTime varchar\n" +
+                ");";
+
+        String sql12 = "create table REVIEWS(\n" +
+                "    ReviewId integer,\n" +
+                "    RecipeId integer,\n" +
+                "    AuthorId integer,\n" +
+                "    Rating numeric,\n" +
+                "    Review varchar,\n" +
+                "    DataSubmitted varchar,\n" +
+                "    DataModified varchar\n" +
+                ");";
+
+        String sql13 = "create table USER_LIKES_REVIEWS(\n" +
+                "    ReviewId integer,\n" +
+                "    LikeReviewAuthor integer\n" +
+                ");";
+
+        try {
+            Statement stmt = con.createStatement();
+            stmt.executeUpdate(sql1);
+            stmt.executeUpdate(sql2);
+            stmt.executeUpdate(sql3);
+            stmt.executeUpdate(sql4);
+            stmt.executeUpdate(sql5);
+            stmt.executeUpdate(sql6);
+            stmt.executeUpdate(sql7);
+            stmt.executeUpdate(sql8);
+            stmt.executeUpdate(sql9);
+            stmt.executeUpdate(sql10);
+            stmt.executeUpdate(sql11);
+            stmt.executeUpdate(sql12);
+            stmt.executeUpdate(sql13);
+            con.commit();
+        } catch (Exception e) {
+            System.out.println("create表格时失败（导入专用版本）");
+            e.printStackTrace();
         }
     }
     public static String subtract(String s1, String s2) {
