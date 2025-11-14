@@ -106,7 +106,7 @@ public class cleanCsvGenerator {
                 } else {
                     f2 = 0;
                 }
-                String line1 = AuthorId+","+escapeCsv(AuthorName)+","+Gender+","+age+","+f1+","+f2;
+                String line1 = returnis(AuthorId)+","+escapeCsv(AuthorName)+","+Gender+","+returnis(age)+","+returnis(f1)+","+returnis(f2);
                 usersCsv.write(line1);
                 usersCsv.newLine();
                 for (String s2:followersId){
@@ -214,12 +214,12 @@ public class cleanCsvGenerator {
                     DateSubmitted = s1[6+cha];
                     DateModified = s1[7+cha];
                     lastReviewId = reviewId;
-                    String line1 = reviewId+","+recipeId+","+AuthorId+","+Rating+","+escapeCsv(Review)+","+DateSubmitted+","+DateModified;
+                    String line1 = returnis(reviewId)+","+returnis(recipeId)+","+returnis(AuthorId)+","+returnis(Rating)+","+escapeCsv(Review)+","+DateSubmitted+","+DateModified;
                     reviewsCsv.write(line1);
                     reviewsCsv.newLine();
                     for (String s2 :Likes){
                         if (s2.equals("null")) continue;
-                        String line2 = AuthorId+","+s2;
+                        String line2 = reviewId+","+s2;
                         userLikesReviewsCsv.write(line2);
                         userLikesReviewsCsv.newLine();
                     }
@@ -394,16 +394,16 @@ public class cleanCsvGenerator {
                         RecipeInstructions = gouzao(RecipeInstructions,substring);
                     }
                     lastRecipeId = RecipeId;
-                    String line1 = RecipeId+","+escapeCsv(Name)+","+AuthorId;
+                    String line1 = returnis(RecipeId)+","+escapeCsv(Name)+","+returnis(AuthorId);
                     recipesCsv.write(line1);
                     recipesCsv.newLine();
-                    String line2 = RecipeId+","+Content[0]+","+Content[1]+","+Content[2]+","+Content[3]+","+Content[4]+","+Content[5]+","+Content[6]+","+Content[7]+","+Content[8];
+                    String line2 = returnis(RecipeId)+","+returnfs(Content[0])+","+returnfs(Content[1])+","+returnfs(Content[2])+","+returnfs(Content[3])+","+returnfs(Content[4])+","+returnfs(Content[5])+","+returnfs(Content[6])+","+returnfs(Content[7])+","+returnfs(Content[8]);
                     recipeNutritionCsv.write(line2);
                     recipeNutritionCsv.newLine();
-                    String line3 = RecipeId+","+escapeCsv(Description)+","+RecipeServings+","+RecipeYield+","+RecipeCategory+","+DatePublished+","+AggregatedRating+","+ReviewCount;
+                    String line3 = returnis(RecipeId)+","+escapeCsv(Description)+","+returnis(RecipeServings)+","+returnfs(RecipeYield)+","+RecipeCategory+","+DatePublished+","+returnfs(AggregatedRating)+","+returnis(ReviewCount);
                     recipeDescriptionsCsv.write(line3);
                     recipeDescriptionsCsv.newLine();
-                    String line4 = RecipeId+","+CookTime+","+PrepTime+","+TotalTime;
+                    String line4 = returnis(RecipeId)+","+CookTime+","+PrepTime+","+TotalTime;
                     recipeTimesCsv.write(line4);
                     recipeTimesCsv.newLine();
                     int c = 0;
@@ -444,6 +444,14 @@ public class cleanCsvGenerator {
         } catch (IOException e) {
             System.err.println("Error reading " + csvPaths + ": " + e.getMessage());
         }
+    }
+    private static String returnis(int i){
+        if (i==-1) return "";
+        else return String.valueOf(i);
+    }
+    private static String returnfs(float f){
+        if (f==-1) return "";
+        else return String.valueOf(f);
     }
     private static int returnInt(String s){
         if (s.isEmpty()==false) {

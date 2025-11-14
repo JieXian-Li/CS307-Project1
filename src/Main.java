@@ -2,13 +2,7 @@
 // 点击装订区域中的 <icon src="AllIcons.Actions.Execute"/> 图标。
 public class Main {
     public static void main(String[] args) {
-        int a = 0;
-        try {
-            String s = "123,";
-            a = -1;
-            a = Integer.parseInt(s);
-        } catch (Exception e) {
-            System.out.println(a );
-        }
+        float f = 1f;
+        System.out.println(String.valueOf(f));
     }
 }
