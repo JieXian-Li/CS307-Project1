@@ -60,9 +60,12 @@ public class OurLoader {
         readofreviews(csvPaths[2]);
         long reviewend = System.currentTimeMillis();
         System.out.println("导入review文件消耗的时间是"+(reviewend - reviewstart)+"ms");
-        long end = System.currentTimeMillis();
+        long checkstart = System.currentTimeMillis();
         addConstraintsAndIndexes();
+        long checkend = System.currentTimeMillis();
+        System.out.println("检查的时间是"+(checkend - checkstart)+"ms");
         closedatabase();
+        long end = System.currentTimeMillis();
         System.out.println("消耗的时间是"+(end - start)+"ms");
     }
     private static void readofusers(String csvPaths) {
@@ -547,18 +550,19 @@ public class OurLoader {
             fillreviews(ReviewId,RecipeId,AuthorId,AuthorName,Rating,Review,DataSubmitted,DataModified);
             filllikes(ReviewId,Likes);
             try {
-                if (reviewscount>=1000){
+                if (reviewscount>=2000){
                     reviews.executeBatch();
                     con.commit();
                     reviews.clearBatch();
-                    if (likesreviewscount>=5000){
-                        likesreviews.executeBatch();
-                        con.commit();
-                        likesreviews.clearBatch();
-                        likesreviewscount = 0;
-                    }
                     reviewscount = 0;
                 }
+                if (likesreviewscount>=5000){
+                    likesreviews.executeBatch();
+                    con.commit();
+                    likesreviews.clearBatch();
+                    likesreviewscount = 0;
+                }
+                reviewscount = 0;
             } catch (SQLException e){
                 giveException(e);
             }
@@ -575,7 +579,7 @@ public class OurLoader {
         fillinstructions(RecipeId,RecipeInstructions);
         filltimes(RecipeId,CookTime,PrepTime,TotalTime);
         try {
-            if (recipescount >= 1000) {
+            if (recipescount >= 5000) {
                 recipes.executeBatch();
                 nutrition.executeBatch();
                 descriptions.executeBatch();
@@ -585,31 +589,31 @@ public class OurLoader {
                 nutrition.clearBatch();
                 descriptions.clearBatch();
                 times.clearBatch();
-                if (favoritecount>=5000){
-                    favorite.executeBatch();
-                    con.commit();
-                    favorite.clearBatch();
-                    favoritecount = 0;
-                }
-                if (keywordscount >= 5000) {
-                    keywords.executeBatch();
-                    con.commit();
-                    keywords.clearBatch();
-                    keywordscount = 0;
-                }
-                if (ingredientscount >= 5000) {
-                    ingredients.executeBatch();
-                    con.commit();
-                    ingredients.clearBatch();
-                    ingredientscount = 0;
-                }
-                if (instructioncount >= 5000) {
-                    instruction.executeBatch();
-                    con.commit();
-                    instruction.clearBatch();
-                    instructioncount = 0;
-                }
                 recipescount=0;
+            }
+            if (favoritecount>=10000){
+                favorite.executeBatch();
+                con.commit();
+                favorite.clearBatch();
+                favoritecount = 0;
+            }
+            if (keywordscount >= 10000) {
+                keywords.executeBatch();
+                con.commit();
+                keywords.clearBatch();
+                keywordscount = 0;
+            }
+            if (ingredientscount >= 10000) {
+                ingredients.executeBatch();
+                con.commit();
+                ingredients.clearBatch();
+                ingredientscount = 0;
+            }
+            if (instructioncount >= 10000) {
+                instruction.executeBatch();
+                con.commit();
+                instruction.clearBatch();
+                instructioncount = 0;
             }
         } catch (SQLException ex) {
             giveException(ex);
@@ -619,7 +623,7 @@ public class OurLoader {
         fillusers(AuthorId,AuthorName,Gender,age,s1,s2);
         fillfollowers(AuthorId,followersId);
         fillfollowings(AuthorId,followingsId);
-        if (usercount>=1000){
+        if (usercount>=5000){
             try {
                 users.executeBatch();
                 users.clearBatch();
@@ -627,24 +631,24 @@ public class OurLoader {
                 giveException(e);
             }
             usercount=0;
-            if (followingcount>=5000){
-                try {
-                    followings.executeBatch();
-                    followings.clearBatch();
-                } catch (SQLException e){
-                    giveException(e);
-                }
-                followingcount=0;
+        }
+        if (followingcount>=10000){
+            try {
+                followings.executeBatch();
+                followings.clearBatch();
+            } catch (SQLException e){
+                giveException(e);
             }
-            if (followerscount>=5000){
-                try{
-                    followers.executeBatch();
-                    followers.clearBatch();
-                }catch (SQLException e){
-                    giveException(e);
-                }
-                followerscount=0;
+            followingcount=0;
+        }
+        if (followerscount>=10000){
+            try{
+                followers.executeBatch();
+                followers.clearBatch();
+            }catch (SQLException e){
+                giveException(e);
             }
+            followerscount=0;
         }
     }
     private static String[] gouzao(String[] s1,String substring){
@@ -852,133 +856,6 @@ public class OurLoader {
             } catch (Exception e){
                 System.out.println("there is something when put the data into the database");
             }
-        }
-    }
-    private static void createtables(){
-        String sql1 = "create table USERS(\n" +
-                "    AuthorId integer primary key,\n" +
-                "    AuthorName varchar  ,\n" +
-                "    Gender varchar ,\n" +
-                "    Age integer check(Age>=0),\n" +
-                "    Followers integer,\n" +
-                "    Following integer\n" +
-                ");";
-        String sql2 = "create table USER_FOllOWING(\n" +
-                "    AuthorId integer  ,\n" +
-                "    FollowingId integer  ,\n" +
-                "    foreign key (AuthorId) references USERS(AuthorId) deferrable initially deferred,\n" +
-                "    foreign key (FollowingId) references USERS(AuthorId) deferrable initially deferred,\n" +
-                "    primary key (AuthorId,FollowingId)\n" +
-                ");";
-        String sql3 = "create table USER_FOLLOWERS(\n" +
-                "    AuthorId integer  ,\n" +
-                "    FollowerId integer  ,\n" +
-                "    foreign key (AuthorId) references USERS(AuthorId) deferrable initially deferred,\n" +
-                "    foreign key (FollowerId) references USERS(AuthorId) deferrable initially deferred,\n" +
-                "    primary key (AuthorId,FollowerId)\n" +
-                ");";
-        String sql4 = "create table RECIPES (\n" +
-                "    RecipeId integer primary key ,\n" +
-                "    Name varchar  ,\n" +
-                "    AuthorId integer ,\n" +
-                "    foreign key (AuthorId) references USERS(AuthorId)\n" +
-                ");";
-        String sql5 = "create table RECIPE_FAVORITE(\n" +
-                "    RecipeId integer ,\n" +
-                "    FavoriteUsers integer,\n" +
-                "    foreign key (RecipeId) references RECIPES(RecipeId),\n" +
-                "    foreign key (FavoriteUsers) references USERS(AuthorId),\n" +
-                "    primary key (RecipeId,FavoriteUsers)\n" +
-                ");";
-        String sql6 = "create table RECIPE_KEYWORDS(\n" +
-                "    RecipeId integer  ,\n" +
-                "    KeyWord varchar  ,\n" +
-                "    Sequence integer ,\n" +
-                "    foreign key (RecipeId) references RECIPES(RecipeId),\n" +
-                "    primary key (RecipeId,Sequence)\n" +
-                ");";
-        String sql7 = "create table RECIPE_INGREDIENTS(\n" +
-                "    RecipeId integer ,\n" +
-                "    IngredientPart varchar ,\n" +
-                "    Sequence integer,\n" +
-                "    foreign key (RecipeId) references RECIPES(RecipeId),\n" +
-                "    primary key (RecipeId,Sequence)\n" +
-                ");";
-        String sql8 = "create table RECIPE_NUTRITION(\n" +
-                "    RecipeId integer primary key ,\n" +
-                "    Calories numeric  ,\n" +
-                "    FatContent numeric  ,\n" +
-                "    SaturatedFatContent numeric ,\n" +
-                "    CholesterolContent numeric  ,\n" +
-                "    SodiumContent numeric  ,\n" +
-                "    CarbohydrateContent numeric  ,\n" +
-                "    FiberContent numeric  ,\n" +
-                "    SugarContent numeric  ,\n" +
-                "    ProteinContent numeric  ,\n" +
-                "    foreign key (RecipeId) references RECIPES(RecipeId)\n" +
-                ");";
-        String sql9 = "create table RECIPE_DESCRIPTIONS(\n" +
-                "    RecipeId integer primary key ,\n" +
-                "    Description varchar ,\n" +
-                "    RecipeServings integer  ,\n" +
-                "    RecipeYields numeric  ,\n" +
-                "    RecipeCategory varchar  ,\n" +
-                "    DataPublished varchar  ,\n" +
-                "    AggregatedRating numeric ,\n" +
-                "    ReviewCount numeric ,\n" +
-                "    foreign key (RecipeId) references RECIPES(RecipeId)\n" +
-                ");";
-        String sql10 = "create table RECIPE_INSTRUCTIONS(\n" +
-                "    RecipeId integer ,\n" +
-                "    Step integer,\n" +
-                "    RecipeInstrutions varchar  ,\n" +
-                "    foreign key (RecipeId) references RECIPES(RecipeId),\n" +
-                "    primary key (RecipeId,Step)\n" +
-                ");";
-        String sql11 = "create table RECIPE_TIMES(\n" +
-                "    RecipeId integer ,\n" +
-                "    CookTime varchar  ,\n" +
-                "    PrepTime varchar  ,\n" +
-                "    TotalTime varchar  ,\n" +
-                "    foreign key (RecipeId) references RECIPES(RecipeId)  ,\n" +
-                "primary key (RecipeId,TotalTime)\n" +
-                ");";
-        String sql12 = "create table REVIEWS(\n" +
-                "    ReviewId integer primary key ,\n" +
-                "    RecipeId integer ,\n" +
-                "    AuthorId integer ,\n" +
-                "    Rating numeric  ,\n" +
-                "    Review varchar ,\n" +
-                "    DataSubmitted varchar  ,\n" +
-                "    DataModified varchar  ,\n" +
-                "    foreign key (RecipeId) references RECIPES(RecipeId),\n" +
-                "    foreign key (AuthorId) references USERS(AuthorId)\n" +
-                ");";
-        String sql13 = "create table USER_LIKES_REVIEWS(\n" +
-                "    ReviewId integer ,\n" +
-                "    LikeReviewAuthor integer ,\n" +
-                "    foreign key (ReviewId) references REVIEWS(ReviewId) deferrable initially deferred,\n" +
-                "    foreign key (LikeReviewAuthor) references  USERS(AuthorId),\n" +
-                "    primary key (ReviewId,LikeReviewAuthor)\n" +
-                ");";
-        try {
-            Statement stmt = con.createStatement();
-            stmt.executeUpdate(sql1);
-            stmt.executeUpdate(sql2);
-            stmt.executeUpdate(sql3);
-            stmt.executeUpdate(sql4);
-            stmt.executeUpdate(sql5);
-            stmt.executeUpdate(sql6);
-            stmt.executeUpdate(sql7);
-            stmt.executeUpdate(sql8);
-            stmt.executeUpdate(sql9);
-            stmt.executeUpdate(sql10);
-            stmt.executeUpdate(sql11);
-            stmt.executeUpdate(sql12);
-            stmt.executeUpdate(sql13);
-            con.commit();
-        } catch (Exception e){
-            System.out.println("create表格时失败");
         }
     }
     private static void droptables(){

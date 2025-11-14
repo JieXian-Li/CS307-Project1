@@ -42,7 +42,6 @@ create table RECIPES (
     RecipeId integer primary key ,
     Name varchar  ,
     AuthorId integer ,
-    AuthorName varchar,
     foreign key (AuthorId) references USERS(AuthorId)
 );
 
@@ -105,18 +104,18 @@ create table RECIPE_INSTRUCTIONS(
 );
 
 create table RECIPE_TIMES(
-    RecipeId integer primary key ,
+    RecipeId integer,
     CookTime varchar  ,
     PrepTime varchar  ,
     TotalTime varchar  ,
-    foreign key (RecipeId) references RECIPES(RecipeId)
+    foreign key (RecipeId) references RECIPES(RecipeId),
+    primary key (RecipeId,TotalTime)
 );
 
 create table REVIEWS(
     ReviewId integer primary key ,
     RecipeId integer ,
     AuthorId integer ,
-    AuthorName varchar,
     Rating numeric  ,
     Review varchar ,
     DataSubmitted varchar  ,
