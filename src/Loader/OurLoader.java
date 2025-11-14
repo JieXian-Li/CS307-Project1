@@ -5,7 +5,7 @@ import java.io.IOException;
 import java.io.Reader;
 import java.net.DatagramPacket;
 import java.util.*;
-import java.sql.*;//
+import java.sql.*;//、、
 public class OurLoader {
     private static String host = "localhost";
     private static String dbname = "lab";
