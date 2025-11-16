@@ -1,172 +1,160 @@
 package DataManagement;
 import java.io.*;
-import java.util.HashMap;
-import java.util.Map;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.Paths;
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
 
 
 public class FileManipulation implements DataManipulation {
-    private static Map<String, String> userCache = null;
-    private static final String FILE_PATH = "resources/data/user.csv";
+    // 使用HashSet只存储用户ID，更节省内存
+    private Set<String> userCache;
+    private static final String FILE_PATH = "data/user.csv";
+    private final Object userFileLock = new Object();
+    private final Object cacheLock = new Object();
+    private final Object reviewsLock = new Object();
+
+
     @Override
-    // 插入成功返回1，失败返回0
     public int insertUser(String str) {
-        try (FileWriter writer = new FileWriter("resources/data/user.csv", true)) {
-            if (!str.endsWith("\n")) {
-                str += "\n";
+        synchronized (userFileLock) {
+            try (FileWriter writer = new FileWriter("data/user.csv", true)) {
+                if (!str.endsWith("\n")) {
+                    str += "\n";
+                }
+                writer.write(str);
+
+                if (userCache != null) {
+                    String newUserId = str.split(",")[0];
+                    userCache.add(newUserId);
+                }
+
+            } catch (IOException e) {
+                e.printStackTrace();
+                return 0;
             }
-            writer.write(str);
-        } catch (IOException e) {
-            e.printStackTrace();
-            return 0;
+            return 1;
         }
-        return 1;
     }
+
     @Override
-    // 返回整个user的信息，已经优化
-    public String findUserById(String authorId) {
-        // 延迟加载缓存
+    public boolean findUserById(String authorId) {
         if (userCache == null) {
             loadUserCache();
         }
-
-        // 从缓存中查找
-        return userCache.getOrDefault(authorId, "User not found");
+        return userCache.contains(authorId);
     }
 
-    private synchronized void loadUserCache() {
-        if (userCache != null) return; // 防止重复加载
+    private void loadUserCache() {
+        if (userCache != null) return;
 
-        userCache = new HashMap<>();
-        String line;
+        synchronized(cacheLock) {
+            if (userCache != null) return;
 
-        try (BufferedReader reader = new BufferedReader(new FileReader(FILE_PATH))) {
-            reader.readLine(); // 跳过表头
-            while ((line = reader.readLine()) != null) {
-                String[] columns = line.split(",");
-                if (columns.length > 0 && !columns[0].trim().isEmpty()) {
-                    userCache.put(columns[0].trim(), line);
+            long startTime = System.currentTimeMillis();
+            Set<String> newCache = new HashSet<>();
+
+            try (BufferedReader reader = new BufferedReader(new FileReader(FILE_PATH))) {
+                reader.readLine(); // 跳过表头
+
+                String line;
+                int count = 0;
+                while ((line = reader.readLine()) != null) {
+                    // 更高效的ID提取 - 只需要第一个逗号之前的内容
+                    int commaIndex = line.indexOf(',');
+                    if (commaIndex > 0) {
+                        newCache.add(line.substring(0, commaIndex).trim());
+                        count++;
+                    }
                 }
+                userCache = newCache;
+
+            } catch (IOException e) {
+                System.err.println("加载用户缓存失败: " + e.getMessage());
+                userCache = new HashSet<>();
             }
-            System.out.println("用户缓存加载完成，共 " + userCache.size() + " 条记录");
-        } catch (IOException e) {
-            System.err.println("加载用户缓存失败: " + e.getMessage());
-            userCache = new HashMap<>(); // 避免后续空指针
         }
     }
 
-    // 保持原有的单个更新方法
     @Override
     public boolean updateReviewRating(String reviewId, int newRating) {
-        // 为了兼容性，包装成批量更新
-        Map<String, Integer> updates = new HashMap<>();
-        updates.put(reviewId, newRating);
-        return batchUpdateReviews(updates);
-    }
+        synchronized (reviewsLock) {
+            Path filePath = Paths.get("data/reviews.csv");
 
-    // 添加批量更新方法
-    public boolean batchUpdateReviews(Map<String, Integer> updates) {
-        if (updates == null || updates.isEmpty()) {
-            return false;
-        }
+            try {
+                List<String> lines = Files.readAllLines(filePath);
 
-        boolean updated = false;
-        File inputFile = new File("resources/data/reviews_test.csv");
-        File tempFile = new File("resources/data/reviews_temp.csv");
-
-        try (BufferedReader reader = new BufferedReader(new FileReader(inputFile));
-             BufferedWriter writer = new BufferedWriter(new FileWriter(tempFile))) {
-
-            String line;
-            // 读取并写入表头
-            String header = reader.readLine();
-            writer.write(header);
-            writer.newLine();
-
-            // 处理数据行
-            while ((line = reader.readLine()) != null) {
-                String[] fields = line.split(",");
-                if (fields.length > 4 && updates.containsKey(fields[0])) {
-                    fields[4] = String.valueOf(updates.get(fields[0]));
-                    updated = true;
+                for (int i = 0; i < lines.size(); i++) {
+                    String line = lines.get(i);
+                    // 更高效的检查：先检查开头，避免不必要的split
+                    if (line.startsWith(reviewId + ",")) {
+                        String[] fields = line.split(",", 6); // 只分割前6个字段
+                        if (fields.length >= 5) {
+                            fields[4] = String.valueOf(newRating);
+                            lines.set(i, String.join(",", fields));
+                            Files.write(filePath, lines);
+                            return true;
+                        }
+                        return false; // 字段不足，直接返回
+                    }
                 }
+                return false;
 
-                writer.write(String.join(",", fields));
-                writer.newLine();
+            } catch (IOException e) {
+                System.err.println("更新评价失败: " + e.getMessage());
+                return false;
             }
-
-        } catch (IOException e) {
-            e.printStackTrace();
-            return false;
-        }
-
-        if (updated) {
-            return inputFile.delete() && tempFile.renameTo(inputFile);
-        } else {
-            tempFile.delete();
-            return false;
         }
     }
 
-    // 添加性能测试专用方法
-    public boolean performanceTestBatchUpdate(int updateCount) {
-        Map<String, Integer> batchUpdates = new HashMap<>();
-        for (int i = 0; i < updateCount; i++) {
-            String reviewId = "" + ((int)(Math.random() * 3000) + 1);
-            int newRating = (int)(Math.random() * 5) + 1;
-            batchUpdates.put(reviewId, newRating);
-        }
-        return batchUpdateReviews(batchUpdates);
-    }
-
-
-
-    // 删除指定用户
+    @Override
     public boolean deleteUser(String userId) {
-        File inputFile = new File("resources/data/user.csv");
-        File tempFile = new File("resources/data/user_temp.csv");
-
-        boolean userFound = false;
-
-        try (BufferedReader reader = new BufferedReader(new FileReader(inputFile));
-             BufferedWriter writer = new BufferedWriter(new FileWriter(tempFile))) {
-
-            String line;
-            while ((line = reader.readLine()) != null) {
-                // startWith代替split
-                if (!line.startsWith(userId + ",")) {
-                    writer.write(line);
-                    writer.newLine();
-                } else {
-                    userFound = true;
-                }
-            }
-
-        } catch (IOException e) {
-            e.printStackTrace();
-            return false;
+        // 先更新缓存（快速）
+        if (userCache != null) {
+            userCache.remove(userId);
         }
 
-        if (userFound) {
-            // 使用传统方式，避免文件占用问题
-            if (inputFile.delete() && tempFile.renameTo(inputFile)) {
-                return true;
-            } else {
-                // 如果重命名失败，尝试复制内容
-                try {
-                    java.nio.file.Files.copy(tempFile.toPath(), inputFile.toPath(),
-                            java.nio.file.StandardCopyOption.REPLACE_EXISTING);
-                    tempFile.delete();
-                    return true;
-                } catch (IOException e) {
-                    e.printStackTrace();
-                    return false;
+        // 再异步更新文件
+        return deleteUserFromFile(userId);
+    }
+
+    private boolean deleteUserFromFile(String userId) {
+        synchronized (userFileLock) {
+            Path inputPath = Paths.get("data/user.csv");
+
+            try {
+                List<String> lines = Files.readAllLines(inputPath);
+                List<String> newLines = new ArrayList<>();
+                boolean userFound = false;
+
+                for (String line : lines) {
+
+                    if (!line.startsWith(userId + ",")) {
+                        newLines.add(line);
+                    } else {
+                        userFound = true;
+                    }
                 }
+
+                if (userFound) {
+                    Files.write(inputPath, newLines);
+                    return true;
+                }
+                return false;
+
+            } catch (IOException e) {
+                System.err.println("删除用户失败: " + e.getMessage());
+                return false;
             }
-        } else {
-            tempFile.delete();
-            return false;
         }
     }
+
+
+
+
 
 
 
