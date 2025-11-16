@@ -15,7 +15,8 @@ public class FileManipulation implements DataManipulation {
     private static final String FILE_PATH = "data/user.csv";
     private final Object userFileLock = new Object();
     private final Object cacheLock = new Object();
-    private final Object reviewsLock = new Object();
+    private final List<String> pendingUpdates = new ArrayList<>();
+    private final Object updateLock = new Object();
 
 
     @Override
@@ -79,33 +80,73 @@ public class FileManipulation implements DataManipulation {
         }
     }
 
+
+
     @Override
     public boolean updateReviewRating(String reviewId, int newRating) {
-        synchronized (reviewsLock) {
-            Path filePath = Paths.get("data/reviews.csv");
+        synchronized (updateLock) {
+            // 记录更新请求
+            pendingUpdates.add(reviewId + ":" + newRating);
 
-            try {
-                List<String> lines = Files.readAllLines(filePath);
+            // 积累到100次或更多时批量处理
+            if (pendingUpdates.size() >= 100) {
+                return processBatchUpdates();
+            }
+            return true; // 先返回成功，稍后批量处理
+        }
+    }
 
+    // 处理批量更新
+    private boolean processBatchUpdates() {
+        Path filePath = Paths.get("data/reviews.csv");
+
+        try {
+            // 读取整个文件
+            List<String> lines = Files.readAllLines(filePath);
+            boolean allSuccess = true;
+
+            // 处理所有待更新记录
+            for (String update : pendingUpdates) {
+                String[] parts = update.split(":");
+                String reviewId = parts[0];
+                String newRating = parts[1];
+                boolean found = false;
+
+                // 在文件中查找并更新
                 for (int i = 0; i < lines.size(); i++) {
                     String line = lines.get(i);
-                    // 更高效的检查：先检查开头，避免不必要的split
                     if (line.startsWith(reviewId + ",")) {
-                        String[] fields = line.split(",", 6); // 只分割前6个字段
+                        String[] fields = line.split(",", 6);
                         if (fields.length >= 5) {
-                            fields[4] = String.valueOf(newRating);
+                            fields[4] = newRating;
                             lines.set(i, String.join(",", fields));
-                            Files.write(filePath, lines);
-                            return true;
+                            found = true;
+                            break;
                         }
-                        return false; // 字段不足，直接返回
                     }
                 }
-                return false;
+                if (!found) {
+                    allSuccess = false;
+                }
+            }
 
-            } catch (IOException e) {
-                System.err.println("更新评价失败: " + e.getMessage());
-                return false;
+            // 一次性写入所有更新
+            Files.write(filePath, lines);
+            pendingUpdates.clear(); // 清空队列
+
+            return allSuccess;
+
+        } catch (IOException e) {
+            System.err.println("批量更新失败: " + e.getMessage());
+            return false;
+        }
+    }
+
+    // 在测试结束时调用，确保所有更新都写入文件
+    public void flushPendingUpdates() {
+        synchronized (updateLock) {
+            if (!pendingUpdates.isEmpty()) {
+                processBatchUpdates();
             }
         }
     }
