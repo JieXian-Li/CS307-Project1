@@ -20,7 +20,7 @@ public class Client {
             System.out.println(" DataManipulation 实例创建成功");
 
             String operation = args[1];
-            int dataSize = args.length > 2 ? Integer.parseInt(args[2]) : 100;
+            int dataSize = args.length > 2 ? Integer.parseInt(args[2]) : 100000;
             int threadCount = args.length > 3 ? Integer.parseInt(args[3]) : 10;
 
             System.out.println(" 开始测试 - 数据源: " + args[0] + ", 操作: " + operation +
@@ -124,7 +124,7 @@ public class Client {
     }
 
     private static void testDeleteOperations(DataManipulation dm, int dataSize) {
-        int deleteCount = Math.min(500, dataSize);
+        int deleteCount = dataSize;
         System.out.println("\n=== 删除性能测试 ===");
         System.out.println("测试配置: " + deleteCount + " 次删除");
         int successCount = 0;
@@ -132,7 +132,7 @@ public class Client {
         long startTime = System.currentTimeMillis();
         for (int i = 0; i < deleteCount; i++) {
             // 随机生成300000范围内的用户ID
-            String userId = String.valueOf(300000 + random.nextInt(100));
+            String userId = String.valueOf(100000 + random.nextInt(10000));
             boolean result = dm.deleteUser(userId);
             if (result) {
                 successCount++;
@@ -321,20 +321,10 @@ public class Client {
                         int result = dm.insertUser(userData);
                         success = (result == 1);
                     } else {
-                        // 删除操作 - 先插入一个临时用户，然后立即删除
-                        int tempUserId = 600000 + threadId * 1000 + i;  // 确保唯一
-                        String userData = generateUserData(tempUserId);
 
-                        // 1. 先插入
-                        int insertResult = dm.insertUser(userData);
-                        if (insertResult == 1) {
-                            // 2. 然后立即删除
-                            success = dm.deleteUser(String.valueOf(tempUserId + 300000));
-                            System.out.printf("🔄 线程%d 插入后删除: %s -> %s\n",
-                                    threadId, tempUserId, success ? "成功" : "失败");
-                        } else {
-                            success = false;
-                        }
+                        String userId = String.valueOf(100000 + random.nextInt(10000));
+                        success = dm.deleteUser(userId);
+
                     }
                     if (success) {
                         successCount++;
