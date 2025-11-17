@@ -18,12 +18,6 @@ public interface DataManipulation {
 
 
 
-//    // 批量操作（性能测试用）
-//    long batchInsertUsers(int count);
-//    long batchInsertRecipes(int count);
-//    long batchQueryPerformance();
-//    long batchUpdatePerformance();
-//    long batchDeletePerformance();
 
 
 

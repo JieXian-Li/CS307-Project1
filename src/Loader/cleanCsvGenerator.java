@@ -91,6 +91,7 @@ public class cleanCsvGenerator {
                     String substring = sb.substring(index + 4, index2);
                     sb.delete(index, index2 + 3);
                     followersId = substring.split(",");
+                    f1 = followersId.length;
                     cha--;
                 } else {
                     f1 = 0;
@@ -102,6 +103,7 @@ public class cleanCsvGenerator {
                     String substring = sb.substring(index + 4, index2);
                     sb.delete(index, index2 + 2);
                     followingsId = substring.split(",");
+                    f2 = followingsId.length;
                     cha--;
                 } else {
                     f2 = 0;
@@ -181,9 +183,10 @@ public class cleanCsvGenerator {
                     i++;
                     strHolder = "";
                     String s = line;
-                    if (s.substring(s.length()-3).equals("\"\"\"")){
-                        int index0 = s.lastIndexOf(",\"\"\"");
-                        String substring = s.substring(index0+4,s.length()-3);
+                    s = s.replace("\"\"","");
+                    if (s.substring(s.length()-1).equals("\"")){
+                        int index0 = s.lastIndexOf(",\"");
+                        String substring = s.substring(index0+2,s.length()-1);
                         Likes = substring.split(",");
                     }
                     StringBuilder sb = new StringBuilder(s);
@@ -214,7 +217,7 @@ public class cleanCsvGenerator {
                     DateSubmitted = s1[6+cha];
                     DateModified = s1[7+cha];
                     lastReviewId = reviewId;
-                    String line1 = returnis(reviewId)+","+returnis(recipeId)+","+returnis(AuthorId)+","+returnis(Rating)+","+escapeCsv(Review)+","+DateSubmitted+","+DateModified;
+                    String line1 = returnis(reviewId)+","+returnis(recipeId)+","+returnis(Rating)+","+escapeCsv(Review)+","+DateSubmitted+","+DateModified;
                     reviewsCsv.write(line1);
                     reviewsCsv.newLine();
                     for (String s2 :Likes){
@@ -292,9 +295,10 @@ public class cleanCsvGenerator {
                     i++;
                     strHolder = "";
                     String s = line;
-                    if (s.substring(s.length()-3).equals("\"\"\"")){
-                        int index0 = s.lastIndexOf(",\"\"\"");
-                        String substring = s.substring(index0+4,s.length()-3);
+                    s=s.replace("\"\"","");
+                    if (s.substring(s.length()-1).equals("\"")){
+                        int index0 = s.lastIndexOf(",\"");
+                        String substring = s.substring(index0+2,s.length()-1);
                         FavoriteUsers = substring.split(",");
                     }
                     StringBuilder sb = new StringBuilder(s);
@@ -341,12 +345,12 @@ public class cleanCsvGenerator {
                         sb.delete(index , index2 + 2);
                         Keywords =  gouzao(Keywords,substring);
                         cha3 = -1;
-                    } else if (s1[10 + cha1 + cha2].contains("\"\"\"")) {
-                        int index = sb.indexOf(",\"\"\"");
-                        int index2 = sb.indexOf("\"\"\",",index+4);
-                        String substring = sb.substring(index + 4, index2);
-                        sb.delete(index , index2 + 3);
-                        Keywords =  gouzao(Keywords,substring);
+                    } else if (s1[10 + cha1 + cha2].contains("\"")) {
+                        int index = sb.indexOf(",\"");
+                        int index2 = sb.indexOf("\",",index+2);
+                        String substring = sb.substring(index+2,index2);
+                        sb.delete(index,index2+1);
+                        Keywords[0] = substring;
                         cha3 = -1;
                     }
                     s1 = sb.toString().split(",");
@@ -357,12 +361,12 @@ public class cleanCsvGenerator {
                         sb.delete(index , index2 + 2);
                         Ingredients = gouzao(Ingredients,substring);
                         cha4 = -1;
-                    } else if (s1[11 + cha1 + cha2+cha3].contains("\"\"\"")) {
-                        int index = sb.indexOf(",\"\"\"");
-                        int index2 = sb.indexOf("\"\"\",",index+4);
-                        String substring = sb.substring(index + 4, index2);
-                        sb.delete(index , index2 + 3);
-                        Ingredients = gouzao(Ingredients,substring);
+                    } else if (s1[11 + cha1 + cha2+cha3].contains("\"")) {
+                        int index = sb.indexOf(",\"");
+                        int index2 = sb.indexOf("\",",index+2);
+                        String substring = sb.substring(index+2,index2);
+                        sb.delete(index,index2+1);
+                        Ingredients[0] =substring;
                         cha4 = -1;
                     }
                     int cha = cha1+cha2+cha3+cha4;
@@ -386,12 +390,12 @@ public class cleanCsvGenerator {
                         String substring = sb.substring(index + 4, index2);
                         sb.delete(index , index2 +2);
                         RecipeInstructions = gouzao(RecipeInstructions,substring);
-                    } else if (s1[25+cha].contains("\"\"\"")) {
-                        int index = sb.indexOf(",\"\"\"");
-                        int index2 = sb.indexOf("\"\"\",",index+4);
-                        String substring = sb.substring(index + 4, index2);
-                        sb.delete(index , index2 + 3);
-                        RecipeInstructions = gouzao(RecipeInstructions,substring);
+                    } else if (s1[25+cha].contains("\"")) {
+                        int index = sb.indexOf(",\"");
+                        int index2 = sb.indexOf("\",",index+2);
+                        String substring = sb.substring(index+2,index2);
+                        sb.delete(index,index2+1);
+                        RecipeInstructions[0] = substring;
                     }
                     lastRecipeId = RecipeId;
                     String line1 = returnis(RecipeId)+","+escapeCsv(Name)+","+returnis(AuthorId);
@@ -473,26 +477,8 @@ public class cleanCsvGenerator {
             }
         } else return -1;
     }
-    private static void giveException(SQLException e){
-        System.out.println("批处理添加数据时出错"+e.getMessage());
-        SQLException next = e.getNextException();
-        while (next != null) {
-            System.out.println("下一个异常: " + next.getMessage());
-            next = next.getNextException();
-        }
-        e.printStackTrace();
-        System.out.println(count);
-        System.exit(1);
-    }
     private static String[] gouzao(String[] s1,String substring){
-        if (substring.indexOf("\"\", \"\"")<0) {
-            s1 = new String[1];
-            s1[0] = substring;
-        } else {
-            s1 = substring.split("\"\", \"\"");
-            s1[0] = s1[0].substring(2, s1[0].length());
-            s1[s1.length - 1] = s1[s1.length - 1].substring(0, s1[s1.length - 1].length() - 2);
-        }
+        s1 = substring.split(", ");
         return s1;
     }
     public static String subtract(String s1, String s2) {

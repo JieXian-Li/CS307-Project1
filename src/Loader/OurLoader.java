@@ -115,6 +115,7 @@ public class OurLoader {
                     String substring = sb.substring(index + 4, index2);
                     sb.delete(index, index2 + 3);
                     followersId = substring.split(",");
+                    f1 = followersId.length;
                     cha--;
                 } else {
                     f1 = 0;
@@ -126,6 +127,7 @@ public class OurLoader {
                     String substring = sb.substring(index + 4, index2);
                     sb.delete(index, index2 + 2);
                     followingsId = substring.split(",");
+                    f2 = followingsId.length;
                     cha--;
                 } else {
                     f2 = 0;
@@ -194,9 +196,10 @@ public class OurLoader {
                     i++;
                     strHolder = "";
                     String s = line;
-                    if (s.substring(s.length()-3).equals("\"\"\"")){
-                        int index0 = s.lastIndexOf(",\"\"\"");
-                        String substring = s.substring(index0+4,s.length()-3);
+                    s = s.replace("\"\"","");
+                    if (s.substring(s.length()-1).equals("\"")){
+                        int index0 = s.lastIndexOf(",\"");
+                        String substring = s.substring(index0+2,s.length()-1);
                         Likes = substring.split(",");
                     }
                     StringBuilder sb = new StringBuilder(s);
@@ -230,17 +233,19 @@ public class OurLoader {
                     reviewSQL(reviewId,recipeId,AuthorId,AuthorName,Rating,Review,DateSubmitted,DateModified,Likes);
                 } catch (Exception e){
                     System.out.println("未知错误？？？？？？？");
+                    e.printStackTrace();
+                    System.exit(0);
                 }
             }
         } catch (IOException e) {
             System.err.println("Error reading " + csvPaths + ": " + e.getMessage());
         }
         try {
-             reviews.executeBatch();
-             likesreviews.executeBatch();
-             con.commit();
-             reviews.clearBatch();
-             likesreviews.clearBatch();
+            reviews.executeBatch();
+            likesreviews.executeBatch();
+            con.commit();
+            reviews.clearBatch();
+            likesreviews.clearBatch();
         }catch (SQLException e){
             giveException(e);
         }
@@ -288,15 +293,15 @@ public class OurLoader {
                     continue;
                 }
                 if (nextline!=null){
-                   String text = nextline.split(",")[0];
-                   if ((!text.matches("\\d+"))) {
-                       strHolder = strHolder+line;
-                       continue;
-                   }
-                   if ((lastRecipeId-Integer.parseInt(text))>5 || (Integer.parseInt(text)-lastRecipeId)>5) {
-                       strHolder = strHolder+line;
-                       continue;
-                   }
+                    String text = nextline.split(",")[0];
+                    if ((!text.matches("\\d+"))) {
+                        strHolder = strHolder+line;
+                        continue;
+                    }
+                    if ((lastRecipeId-Integer.parseInt(text))>5 || (Integer.parseInt(text)-lastRecipeId)>5) {
+                        strHolder = strHolder+line;
+                        continue;
+                    }
                 }
                 String text2 = line.split(",")[0];
                 if (text2==null||text2.isBlank()||(!text2.matches("\\d"))){
@@ -306,9 +311,10 @@ public class OurLoader {
                     i++;
                     strHolder = "";
                     String s = line;
-                    if (s.substring(s.length()-3).equals("\"\"\"")){
-                        int index0 = s.lastIndexOf(",\"\"\"");
-                        String substring = s.substring(index0+4,s.length()-3);
+                    s=s.replace("\"\"","");
+                    if (s.substring(s.length()-1).equals("\"")){
+                        int index0 = s.lastIndexOf(",\"");
+                        String substring = s.substring(index0+2,s.length()-1);
                         FavoriteUsers = substring.split(",");
                     }
                     StringBuilder sb = new StringBuilder(s);
@@ -355,12 +361,12 @@ public class OurLoader {
                         sb.delete(index , index2 + 2);
                         Keywords =  gouzao(Keywords,substring);
                         cha3 = -1;
-                    } else if (s1[10 + cha1 + cha2].contains("\"\"\"")) {
-                        int index = sb.indexOf(",\"\"\"");
-                        int index2 = sb.indexOf("\"\"\",",index+4);
-                        String substring = sb.substring(index + 4, index2);
-                        sb.delete(index , index2 + 3);
-                        Keywords =  gouzao(Keywords,substring);
+                    } else if (s1[10 + cha1 + cha2].contains("\"")) {
+                        int index = sb.indexOf(",\"");
+                        int index2 = sb.indexOf("\",",index+2);
+                        String substring = sb.substring(index+2,index2);
+                        sb.delete(index,index2+1);
+                        Keywords[0] = substring;
                         cha3 = -1;
                     }
                     s1 = sb.toString().split(",");
@@ -371,12 +377,12 @@ public class OurLoader {
                         sb.delete(index , index2 + 2);
                         Ingredients = gouzao(Ingredients,substring);
                         cha4 = -1;
-                    } else if (s1[11 + cha1 + cha2+cha3].contains("\"\"\"")) {
-                        int index = sb.indexOf(",\"\"\"");
-                        int index2 = sb.indexOf("\"\"\",",index+4);
-                        String substring = sb.substring(index + 4, index2);
-                        sb.delete(index , index2 + 3);
-                        Ingredients = gouzao(Ingredients,substring);
+                    } else if (s1[11 + cha1 + cha2+cha3].contains("\"")) {
+                        int index = sb.indexOf(",\"");
+                        int index2 = sb.indexOf("\",",index+2);
+                        String substring = sb.substring(index+2,index2);
+                        sb.delete(index,index2+1);
+                        Ingredients[0] =substring;
                         cha4 = -1;
                     }
                     int cha = cha1+cha2+cha3+cha4;
@@ -400,18 +406,40 @@ public class OurLoader {
                         String substring = sb.substring(index + 4, index2);
                         sb.delete(index , index2 +2);
                         RecipeInstructions = gouzao(RecipeInstructions,substring);
-                    } else if (s1[25+cha].contains("\"\"\"")) {
-                        int index = sb.indexOf(",\"\"\"");
-                        int index2 = sb.indexOf("\"\"\",",index+4);
-                        String substring = sb.substring(index + 4, index2);
-                        sb.delete(index , index2 + 3);
-                        RecipeInstructions = gouzao(RecipeInstructions,substring);
+                    } else if (s1[25+cha].contains("\"")) {
+                        int index = sb.indexOf(",\"");
+                        int index2 = sb.indexOf("\",",index+2);
+                        String substring = sb.substring(index+2,index2);
+                        sb.delete(index,index2+1);
+                        RecipeInstructions[0] = substring;
                     }
                     lastRecipeId = RecipeId;
                     recipeSQL(RecipeId,Name,AuthorId,AuthorName,CookTime,PrepTime,TotalTime,DatePublished,Description, RecipeCategory,AggregatedRating,ReviewCount,Content,RecipeServings,RecipeYield,Keywords,Ingredients, RecipeInstructions,FavoriteUsers);
+
+                    /*System.out.println(RecipeId+" "+Name+" "+AuthorId+" "+AuthorName+" "+CookTime+" "+PrepTime+" "+TotalTime+" "+ DatePublished +" "+Description+" "+RecipeCategory);
+                    for (String s2:Keywords){//
+                        System.out.println(s2);
+                    }
+                    for (String s2:Ingredients){
+                        System.out.println(s2);
+                    }
+                    System.out.println(AggregatedRating+" "+ReviewCount+" "+RecipeServings+" "+RecipeYield);
+                    for (float f:Content){
+                        System.out.println(f);
+                    }
+                    for (String s2:RecipeInstructions){
+                        System.out.println(s2);
+                    }
+                    for (String s2:FavoriteUsers){
+                        System.out.println(s2);
+                    }
+                    System.exit(0);*/
                 } catch (Exception e){
+                    System.out.println("发生未知错误");
                     System.out.println(line);
                     System.out.println(e);
+                    e.printStackTrace();
+                    System.exit(0);
                 }
             }
         } catch (IOException e) {
@@ -538,7 +566,7 @@ public class OurLoader {
             instruction = con.prepareStatement(sql10);
             String sql11 = "insert into RECIPE_TIMES(RecipeId, CookTime, PrepTime, TotalTime) values(?,?,?,?);";
             times = con.prepareStatement(sql11);
-            String sql12 = "insert into REVIEWS(ReviewId, RecipeId, AuthorId, Rating, Review, DataSubmitted, DataModified)  values (?,?,?,?,?,?,?);";
+            String sql12 = "insert into REVIEWS(ReviewId, RecipeId, Rating, Review, DataSubmitted, DataModified)  values (?,?,?,?,?,?);";
             reviews = con.prepareStatement(sql12);
             String sql13 = "insert into USER_LIKES_REVIEWS(ReviewId, LikeReviewAuthor) values (?,?);";
             likesreviews = con.prepareStatement(sql13);
@@ -547,25 +575,25 @@ public class OurLoader {
         }
     }
     private static void reviewSQL(int ReviewId,int RecipeId,int AuthorId,String AuthorName,int Rating,String Review,String DataSubmitted,String DataModified,String[] Likes){
-            fillreviews(ReviewId,RecipeId,AuthorId,AuthorName,Rating,Review,DataSubmitted,DataModified);
-            filllikes(ReviewId,Likes);
-            try {
-                if (reviewscount>=2000){
-                    reviews.executeBatch();
-                    con.commit();
-                    reviews.clearBatch();
-                    reviewscount = 0;
-                }
-                if (likesreviewscount>=5000){
-                    likesreviews.executeBatch();
-                    con.commit();
-                    likesreviews.clearBatch();
-                    likesreviewscount = 0;
-                }
+        fillreviews(ReviewId,RecipeId,AuthorId,AuthorName,Rating,Review,DataSubmitted,DataModified);
+        filllikes(ReviewId,Likes);
+        try {
+            if (reviewscount>=2000){
+                reviews.executeBatch();
+                con.commit();
+                reviews.clearBatch();
                 reviewscount = 0;
-            } catch (SQLException e){
-                giveException(e);
             }
+            if (likesreviewscount>=5000){
+                likesreviews.executeBatch();
+                con.commit();
+                likesreviews.clearBatch();
+                likesreviewscount = 0;
+            }
+            reviewscount = 0;
+        } catch (SQLException e){
+            giveException(e);
+        }
     }
     private static void recipeSQL(int RecipeId,String Name,int AuthorId,String AuthorName,String CookTime,String PrepTime,String TotalTime,String DatePublished,
                                   String Description,String RecipeCategory,float AggregatedRating,int ReviewCount,float[]Content,int RecipeServings,float RecipeYield,
@@ -652,14 +680,7 @@ public class OurLoader {
         }
     }
     private static String[] gouzao(String[] s1,String substring){
-        if (substring.indexOf("\"\", \"\"")<0) {
-            s1 = new String[1];
-            s1[0] = substring;
-        } else {
-            s1 = substring.split("\"\", \"\"");
-            s1[0] = s1[0].substring(2, s1[0].length());
-            s1[s1.length - 1] = s1[s1.length - 1].substring(0, s1[s1.length - 1].length() - 2);
-        }
+        s1 = substring.split(", ");
         return s1;
     }
     private static void fillreviews(int ReviewId,int RecipeId,int AuthorId,String AuthorName,int Rating,String Review,String DataSubmitted,String DataModified){
@@ -668,15 +689,14 @@ public class OurLoader {
                 reviewscount++;
                 reviews.setInt(1,ReviewId);
                 if (RecipeId!=-1) reviews.setInt(2,RecipeId);else reviews.setNull(2,Types.INTEGER);
-                if (AuthorId!=-1) reviews.setInt(3,AuthorId);else reviews.setNull(3,Types.INTEGER);
-                if (Rating!=-1) reviews.setInt(4,Rating);else reviews.setNull(5,Types.INTEGER);
-                if (!Review.isEmpty()) reviews.setString(5,Review);else reviews.setNull(6,Types.VARCHAR);
-                if (!DataSubmitted.isEmpty()) reviews.setString(6,DataSubmitted);else reviews.setNull(7,Types.VARCHAR);
-                if (!DataModified.isEmpty()) reviews.setString(7,DataModified);else reviews.setNull(8,Types.VARCHAR);
+                if (Rating!=-1) reviews.setInt(3,Rating);else reviews.setNull(3,Types.INTEGER);
+                if (!Review.isEmpty()) reviews.setString(4,Review);else reviews.setNull(4,Types.VARCHAR);
+                if (!DataSubmitted.isEmpty()) reviews.setString(5,DataSubmitted);else reviews.setNull(5,Types.VARCHAR);
+                if (!DataModified.isEmpty()) reviews.setString(6,DataModified);else reviews.setNull(6,Types.VARCHAR);
                 reviews.addBatch();
             }
         } catch (Exception e){
-            System.out.println("there is something when put the data into the database");
+            System.out.println("there is something when put the data into the database222");
         }
     }
     private static void filllikes(int ReviewId,String[] Likes){
@@ -891,9 +911,11 @@ public class OurLoader {
         } catch (Exception e){
             System.out.println("drop表格时失败");
         }
-    }private static void addConstraintsAndIndexes() {
+    }
+    private static void addConstraintsAndIndexes() {
         opendatabase();
         try (Statement stmt = con.createStatement()) {
+            // 原有约束
             stmt.executeUpdate(
                     "ALTER TABLE users " +
                             "ADD CONSTRAINT users_pkey PRIMARY KEY (authorid);"
@@ -1021,11 +1043,6 @@ public class OurLoader {
                             "FOREIGN KEY (recipeid) REFERENCES recipes(recipeid);"
             );
             stmt.executeUpdate(
-                    "ALTER TABLE reviews " +
-                            "ADD CONSTRAINT reviews_author_fk " +
-                            "FOREIGN KEY (authorid) REFERENCES users(authorid);"
-            );
-            stmt.executeUpdate(
                     "ALTER TABLE user_likes_reviews " +
                             "ADD CONSTRAINT user_likes_reviews_pkey PRIMARY KEY (reviewid, likereviewauthor);"
             );
@@ -1039,7 +1056,38 @@ public class OurLoader {
                             "ADD CONSTRAINT user_likes_reviews_author_fk " +
                             "FOREIGN KEY (likereviewauthor) REFERENCES users(authorid);"
             );
-        }catch (SQLException e) {
+
+            stmt.executeUpdate(
+                    "ALTER TABLE users " +
+                            "ADD CONSTRAINT users_composite_not_null " +
+                            "CHECK (AuthorName IS NOT NULL OR Gender IS NOT NULL OR Age IS NOT NULL OR Followers IS NOT NULL OR Following IS NOT NULL);"
+            );
+
+            stmt.executeUpdate(
+                    "ALTER TABLE recipes " +
+                            "ADD CONSTRAINT recipes_authorid_not_null " +
+                            "CHECK (AuthorId IS NOT NULL);"
+            );
+
+            stmt.executeUpdate(
+                    "ALTER TABLE recipe_nutrition " +
+                            "ADD CONSTRAINT recipe_nutrition_composite_not_null " +
+                            "CHECK (Calories IS NOT NULL OR FatContent IS NOT NULL OR SaturatedFatContent IS NOT NULL OR CholesterolContent IS NOT NULL OR SodiumContent IS NOT NULL OR CarbohydrateContent IS NOT NULL OR FiberContent IS NOT NULL OR SugarContent IS NOT NULL OR ProteinContent IS NOT NULL);"
+            );
+
+            stmt.executeUpdate(
+                    "ALTER TABLE recipe_descriptions " +
+                            "ADD CONSTRAINT recipe_descriptions_composite_not_null " +
+                            "CHECK (Description IS NOT NULL OR RecipeServings IS NOT NULL OR RecipeYields IS NOT NULL OR RecipeCategory IS NOT NULL OR DataPublished IS NOT NULL OR AggregatedRating IS NOT NULL OR ReviewCount IS NOT NULL);"
+            );
+
+            stmt.executeUpdate(
+                    "ALTER TABLE reviews " +
+                            "ADD CONSTRAINT reviews_recipeid_not_null " +
+                            "CHECK (RecipeId IS NOT NULL OR Rating IS NOT NULL OR Review IS NOT NULL OR DataSubmitted IS NOT NULL OR DataModified IS NOT NULL)  ;"
+            );
+
+        } catch (SQLException e) {
             System.out.println("addConstraintsAndIndexes 失败：");
             e.printStackTrace();
         }
@@ -1127,7 +1175,6 @@ public class OurLoader {
         String sql12 = "create table REVIEWS(\n" +
                 "    ReviewId integer,\n" +
                 "    RecipeId integer,\n" +
-                "    AuthorId integer,\n" +
                 "    Rating numeric,\n" +
                 "    Review varchar,\n" +
                 "    DataSubmitted varchar,\n" +

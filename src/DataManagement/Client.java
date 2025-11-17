@@ -39,7 +39,7 @@ public class Client {
                 case "delete":
                     testDeleteOperations(dm, dataSize);
                     break;
-                case "concurrent":  // 新增并发测试
+                case "concurrent":  // 并发测试
                     testConcurrentOperations(dm, threadCount, dataSize);
                     break;
                 default:
@@ -131,8 +131,7 @@ public class Client {
         Random random = new Random();
         long startTime = System.currentTimeMillis();
         for (int i = 0; i < deleteCount; i++) {
-            // 随机生成300000范围内的用户ID
-            String userId = String.valueOf(100000 + random.nextInt(10000));
+            String userId = String.valueOf( 100000 + random.nextInt(10000));
             boolean result = dm.deleteUser(userId);
             if (result) {
                 successCount++;
@@ -151,7 +150,7 @@ public class Client {
 
         long startTime = System.currentTimeMillis();
         for (int i = 0; i < queryCount; i++) {
-            String testId = String.valueOf((int)(Math.random() * 30000) + 1);
+            String testId = String.valueOf((int)(Math.random() * 100) + 300000);
             fm.findUserById(testId);
         }
 
@@ -321,8 +320,7 @@ public class Client {
                         int result = dm.insertUser(userData);
                         success = (result == 1);
                     } else {
-
-                        String userId = String.valueOf(100000 + random.nextInt(10000));
+                        String userId = String.valueOf(300000 + random.nextInt(1000));
                         success = dm.deleteUser(userId);
 
                     }

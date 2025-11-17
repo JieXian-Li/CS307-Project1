@@ -111,6 +111,7 @@ public class OurLoader2 {
                     String substring = sb.substring(index + 4, index2);
                     sb.delete(index, index2 + 3);
                     followersId = substring.split(",");
+                    f1 = followersId.length;
                     cha--;
                 } else {
                     f1 = 0;
@@ -122,6 +123,7 @@ public class OurLoader2 {
                     String substring = sb.substring(index + 4, index2);
                     sb.delete(index, index2 + 2);
                     followingsId = substring.split(",");
+                    f2 = followingsId.length;
                     cha--;
                 } else {
                     f2 = 0;
@@ -144,7 +146,9 @@ public class OurLoader2 {
         }
     }
 
-    private static void readofreviews(String csvPaths) {int i = 0;
+    private static void readofreviews(String csvPaths) {
+        int[] seen = new int[1410000];
+        int i = 0;
         try (BufferedReader br = new BufferedReader(new FileReader(csvPaths))) {
             i++;
             String line;
@@ -189,9 +193,10 @@ public class OurLoader2 {
                     i++;
                     strHolder = "";
                     String s = line;
-                    if (s.substring(s.length()-3).equals("\"\"\"")){
-                        int index0 = s.lastIndexOf(",\"\"\"");
-                        String substring = s.substring(index0+4,s.length()-3);
+                    s = s.replace("\"\"","");
+                    if (s.substring(s.length()-1).equals("\"")){
+                        int index0 = s.lastIndexOf(",\"");
+                        String substring = s.substring(index0+2,s.length()-1);
                         Likes = substring.split(",");
                     }
                     StringBuilder sb = new StringBuilder(s);
@@ -241,6 +246,7 @@ public class OurLoader2 {
         }
     }
     private static void readofrecipes(String csvPaths) {
+        int[]seen =  new int[530000];
         try (BufferedReader br = new BufferedReader(new FileReader(csvPaths))) {
             String line;
             String nextline = br.readLine();
@@ -301,9 +307,10 @@ public class OurLoader2 {
                     i++;
                     strHolder = "";
                     String s = line;
-                    if (s.substring(s.length()-3).equals("\"\"\"")){
-                        int index0 = s.lastIndexOf(",\"\"\"");
-                        String substring = s.substring(index0+4,s.length()-3);
+                    s=s.replace("\"\"","");
+                    if (s.substring(s.length()-1).equals("\"")){
+                        int index0 = s.lastIndexOf(",\"");
+                        String substring = s.substring(index0+2,s.length()-1);
                         FavoriteUsers = substring.split(",");
                     }
                     StringBuilder sb = new StringBuilder(s);
@@ -350,12 +357,12 @@ public class OurLoader2 {
                         sb.delete(index , index2 + 2);
                         Keywords =  gouzao(Keywords,substring);
                         cha3 = -1;
-                    } else if (s1[10 + cha1 + cha2].contains("\"\"\"")) {
-                        int index = sb.indexOf(",\"\"\"");
-                        int index2 = sb.indexOf("\"\"\",",index+4);
-                        String substring = sb.substring(index + 4, index2);
-                        sb.delete(index , index2 + 3);
-                        Keywords =  gouzao(Keywords,substring);
+                    } else if (s1[10 + cha1 + cha2].contains("\"")) {
+                        int index = sb.indexOf(",\"");
+                        int index2 = sb.indexOf("\",",index+2);
+                        String substring = sb.substring(index+2,index2);
+                        sb.delete(index,index2+1);
+                        Keywords[0] = substring;
                         cha3 = -1;
                     }
                     s1 = sb.toString().split(",");
@@ -366,12 +373,12 @@ public class OurLoader2 {
                         sb.delete(index , index2 + 2);
                         Ingredients = gouzao(Ingredients,substring);
                         cha4 = -1;
-                    } else if (s1[11 + cha1 + cha2+cha3].contains("\"\"\"")) {
-                        int index = sb.indexOf(",\"\"\"");
-                        int index2 = sb.indexOf("\"\"\",",index+4);
-                        String substring = sb.substring(index + 4, index2);
-                        sb.delete(index , index2 + 3);
-                        Ingredients = gouzao(Ingredients,substring);
+                    } else if (s1[11 + cha1 + cha2+cha3].contains("\"")) {
+                        int index = sb.indexOf(",\"");
+                        int index2 = sb.indexOf("\",",index+2);
+                        String substring = sb.substring(index+2,index2);
+                        sb.delete(index,index2+1);
+                        Ingredients[0] =substring;
                         cha4 = -1;
                     }
                     int cha = cha1+cha2+cha3+cha4;
@@ -395,17 +402,16 @@ public class OurLoader2 {
                         String substring = sb.substring(index + 4, index2);
                         sb.delete(index , index2 +2);
                         RecipeInstructions = gouzao(RecipeInstructions,substring);
-                    } else if (s1[25+cha].contains("\"\"\"")) {
-                        int index = sb.indexOf(",\"\"\"");
-                        int index2 = sb.indexOf("\"\"\",",index+4);
-                        String substring = sb.substring(index + 4, index2);
-                        sb.delete(index , index2 + 3);
-                        RecipeInstructions = gouzao(RecipeInstructions,substring);
+                    } else if (s1[25+cha].contains("\"")) {
+                        int index = sb.indexOf(",\"");
+                        int index2 = sb.indexOf("\",",index+2);
+                        String substring = sb.substring(index+2,index2);
+                        sb.delete(index,index2+1);
+                        RecipeInstructions[0] = substring;
                     }
                     lastRecipeId = RecipeId;
                     recipeSQL(RecipeId,Name,AuthorId,AuthorName,CookTime,PrepTime,TotalTime,DatePublished,Description, RecipeCategory,AggregatedRating,ReviewCount,Content,RecipeServings,RecipeYield,Keywords,Ingredients, RecipeInstructions,FavoriteUsers);
                 } catch (Exception e){
-                    System.out.println(line);
                     System.out.println(e);
                 }
             }
@@ -533,7 +539,7 @@ public class OurLoader2 {
             instruction = con.prepareStatement(sql10);
             String sql11 = "insert into RECIPE_TIMES(RecipeId, CookTime, PrepTime, TotalTime) values(?,?,?,?);";
             times = con.prepareStatement(sql11);
-            String sql12 = "insert into REVIEWS(ReviewId, RecipeId, AuthorId, Rating, Review, DataSubmitted, DataModified)  values (?,?,?,?,?,?,?);";
+            String sql12 = "insert into REVIEWS(ReviewId, RecipeId, Rating, Review, DataSubmitted, DataModified)  values (?,?,?,?,?,?);";
             reviews = con.prepareStatement(sql12);
             String sql13 = "insert into USER_LIKES_REVIEWS(ReviewId, LikeReviewAuthor) values (?,?);";
             likesreviews = con.prepareStatement(sql13);
@@ -544,18 +550,19 @@ public class OurLoader2 {
     private static void reviewSQL(int ReviewId,int RecipeId,int AuthorId,String AuthorName,int Rating,String Review,String DataSubmitted,String DataModified,String[] Likes){
         fillreviews(ReviewId,RecipeId,AuthorId,AuthorName,Rating,Review,DataSubmitted,DataModified);
         filllikes(ReviewId,Likes);
-        try {  if (reviewscount>=1000){
-            reviews.executeBatch();
-            con.commit();
-            reviews.clearBatch();
-            if (likesreviewscount>=5000){
-                likesreviews.executeBatch();
+        try {
+            if (reviewscount>=5000){
+                reviews.executeBatch();
                 con.commit();
-                likesreviews.clearBatch();
-                likesreviewscount = 0;
+                reviews.clearBatch();
+                if (likesreviewscount>=10000){
+                    likesreviews.executeBatch();
+                    con.commit();
+                    likesreviews.clearBatch();
+                    likesreviewscount = 0;
+                }
+                reviewscount = 0;
             }
-            reviewscount = 0;
-        }
         } catch (SQLException e){
             giveException(e);
         }
@@ -572,7 +579,7 @@ public class OurLoader2 {
         fillinstructions(RecipeId,RecipeInstructions);
         filltimes(RecipeId,CookTime,PrepTime,TotalTime);
         try {
-            if (recipescount >= 1000) {
+            if (recipescount >= 5000) {
                 recipes.executeBatch();
                 nutrition.executeBatch();
                 descriptions.executeBatch();
@@ -582,25 +589,25 @@ public class OurLoader2 {
                 nutrition.clearBatch();
                 descriptions.clearBatch();
                 times.clearBatch();
-                if (favoritecount>=5000){
+                if (favoritecount>=10000){
                     favorite.executeBatch();
                     con.commit();
                     favorite.clearBatch();
                     favoritecount = 0;
                 }
-                if (keywordscount >= 5000) {
+                if (keywordscount >= 10000) {
                     keywords.executeBatch();
                     con.commit();
                     keywords.clearBatch();
                     keywordscount = 0;
                 }
-                if (ingredientscount >= 5000) {
+                if (ingredientscount >= 10000) {
                     ingredients.executeBatch();
                     con.commit();
                     ingredients.clearBatch();
                     ingredientscount = 0;
                 }
-                if (instructioncount >= 5000) {
+                if (instructioncount >= 10000) {
                     instruction.executeBatch();
                     con.commit();
                     instruction.clearBatch();
@@ -616,7 +623,7 @@ public class OurLoader2 {
         fillusers(AuthorId,AuthorName,Gender,age,s1,s2);
         fillfollowers(AuthorId,followersId);
         fillfollowings(AuthorId,followingsId);
-        if (usercount>=1000){
+        if (usercount>=3000){
             try {
                 users.executeBatch();
                 users.clearBatch();
@@ -624,7 +631,7 @@ public class OurLoader2 {
                 giveException(e);
             }
             usercount=0;
-            if (followingcount>=5000){
+            if (followingcount>=10000){
                 try {
                     followings.executeBatch();
                     followings.clearBatch();
@@ -633,7 +640,7 @@ public class OurLoader2 {
                 }
                 followingcount=0;
             }
-            if (followerscount>=5000){
+            if (followerscount>=10000){
                 try{
                     followers.executeBatch();
                     followers.clearBatch();
@@ -645,14 +652,7 @@ public class OurLoader2 {
         }
     }
     private static String[] gouzao(String[] s1,String substring){
-        if (substring.indexOf("\"\", \"\"")<0) {
-            s1 = new String[1];
-            s1[0] = substring;
-        } else {
-            s1 = substring.split("\"\", \"\"");
-            s1[0] = s1[0].substring(2, s1[0].length());
-            s1[s1.length - 1] = s1[s1.length - 1].substring(0, s1[s1.length - 1].length() - 2);
-        }
+        s1 = substring.split(", ");
         return s1;
     }
     private static void fillreviews(int ReviewId,int RecipeId,int AuthorId,String AuthorName,int Rating,String Review,String DataSubmitted,String DataModified){
@@ -661,11 +661,10 @@ public class OurLoader2 {
                 reviewscount++;
                 reviews.setInt(1,ReviewId);
                 if (RecipeId!=-1) reviews.setInt(2,RecipeId);else reviews.setNull(2,Types.INTEGER);
-                if (AuthorId!=-1) reviews.setInt(3,AuthorId);else reviews.setNull(3,Types.INTEGER);
-                if (Rating!=-1) reviews.setInt(4,Rating);else reviews.setNull(5,Types.INTEGER);
-                if (!Review.isEmpty()) reviews.setString(5,Review);else reviews.setNull(6,Types.VARCHAR);
-                if (!DataSubmitted.isEmpty()) reviews.setString(6,DataSubmitted);else reviews.setNull(7,Types.VARCHAR);
-                if (!DataModified.isEmpty()) reviews.setString(7,DataModified);else reviews.setNull(8,Types.VARCHAR);
+                if (Rating!=-1) reviews.setInt(3,Rating);else reviews.setNull(3,Types.INTEGER);
+                if (!Review.isEmpty()) reviews.setString(4,Review);else reviews.setNull(4,Types.VARCHAR);
+                if (!DataSubmitted.isEmpty()) reviews.setString(5,DataSubmitted);else reviews.setNull(5,Types.VARCHAR);
+                if (!DataModified.isEmpty()) reviews.setString(6,DataModified);else reviews.setNull(6,Types.VARCHAR);
                 reviews.addBatch();
             }
         } catch (Exception e){
@@ -851,117 +850,116 @@ public class OurLoader2 {
             }
         }
     }
-    private static void createtables(){
+    private static void createtables() {
         String sql1 = "create table USERS(\n" +
                 "    AuthorId integer primary key,\n" +
-                "    AuthorName varchar  ,\n" +
-                "    Gender varchar ,\n" +
-                "    Age integer check(Age>=0),\n" +
+                "    AuthorName varchar,\n" +
+                "    Gender varchar,\n" +
+                "    Age integer check(Age >= 0),\n" +
                 "    Followers integer,\n" +
-                "    Following integer\n" +
+                "    Following integer,\n" +
+                "    CONSTRAINT users_composite_not_null CHECK (AuthorName IS NOT NULL OR Gender IS NOT NULL OR Age IS NOT NULL OR Followers IS NOT NULL OR Following IS NOT NULL)\n" +  // 复合非空约束
                 ");";
         String sql2 = "create table USER_FOllOWING(\n" +
-                "    AuthorId integer  ,\n" +
-                "    FollowingId integer  ,\n" +
+                "    AuthorId integer,\n" +
+                "    FollowingId integer,\n" +
                 "    foreign key (AuthorId) references USERS(AuthorId) deferrable initially deferred,\n" +
                 "    foreign key (FollowingId) references USERS(AuthorId) deferrable initially deferred,\n" +
-                "    primary key (AuthorId,FollowingId)\n" +
+                "    primary key (AuthorId, FollowingId)\n" +
                 ");";
         String sql3 = "create table USER_FOLLOWERS(\n" +
-                "    AuthorId integer  ,\n" +
-                "    FollowerId integer  ,\n" +
+                "    AuthorId integer,\n" +
+                "    FollowerId integer,\n" +
                 "    foreign key (AuthorId) references USERS(AuthorId) deferrable initially deferred,\n" +
                 "    foreign key (FollowerId) references USERS(AuthorId) deferrable initially deferred,\n" +
-                "    primary key (AuthorId,FollowerId)\n" +
+                "    primary key (AuthorId, FollowerId)\n" +
                 ");";
         String sql4 = "create table RECIPES (\n" +
-                "    RecipeId integer primary key ,\n" +
-                "    Name varchar  ,\n" +
-                "    AuthorId integer ,\n" +
-                "    AuthorName varchar,\n" +
+                "    RecipeId integer primary key,\n" +
+                "    Name varchar,\n" +
+                "    AuthorId integer not null,\n" +
                 "    foreign key (AuthorId) references USERS(AuthorId)\n" +
                 ");";
         String sql5 = "create table RECIPE_FAVORITE(\n" +
-                "    RecipeId integer ,\n" +
+                "    RecipeId integer,\n" +
                 "    FavoriteUsers integer,\n" +
                 "    foreign key (RecipeId) references RECIPES(RecipeId),\n" +
                 "    foreign key (FavoriteUsers) references USERS(AuthorId),\n" +
-                "    primary key (RecipeId,FavoriteUsers)\n" +
+                "    primary key (RecipeId, FavoriteUsers)\n" +
                 ");";
         String sql6 = "create table RECIPE_KEYWORDS(\n" +
-                "    RecipeId integer  ,\n" +
-                "    KeyWord varchar  ,\n" +
-                "    Sequence integer ,\n" +
-                "    foreign key (RecipeId) references RECIPES(RecipeId),\n" +
-                "    primary key (RecipeId,Sequence)\n" +
-                ");";
-        String sql7 = "create table RECIPE_INGREDIENTS(\n" +
-                "    RecipeId integer ,\n" +
-                "    IngredientPart varchar ,\n" +
+                "    RecipeId integer,\n" +
+                "    KeyWord varchar,\n" +
                 "    Sequence integer,\n" +
                 "    foreign key (RecipeId) references RECIPES(RecipeId),\n" +
-                "    primary key (RecipeId,Sequence)\n" +
+                "    primary key (RecipeId, Sequence)\n" +
+                ");";
+        String sql7 = "create table RECIPE_INGREDIENTS(\n" +
+                "    RecipeId integer,\n" +
+                "    IngredientPart varchar,\n" +
+                "    Sequence integer,\n" +
+                "    foreign key (RecipeId) references RECIPES(RecipeId),\n" +
+                "    primary key (RecipeId, Sequence)\n" +
                 ");";
         String sql8 = "create table RECIPE_NUTRITION(\n" +
-                "    RecipeId integer primary key ,\n" +
-                "    Calories numeric  ,\n" +
-                "    FatContent numeric  ,\n" +
-                "    SaturatedFatContent numeric ,\n" +
-                "    CholesterolContent numeric  ,\n" +
-                "    SodiumContent numeric  ,\n" +
-                "    CarbohydrateContent numeric  ,\n" +
-                "    FiberContent numeric  ,\n" +
-                "    SugarContent numeric  ,\n" +
-                "    ProteinContent numeric  ,\n" +
+                "    RecipeId integer primary key,\n" +
+                "    Calories numeric,\n" +
+                "    FatContent numeric,\n" +
+                "    SaturatedFatContent numeric,\n" +
+                "    CholesterolContent numeric,\n" +
+                "    SodiumContent numeric,\n" +
+                "    CarbohydrateContent numeric,\n" +
+                "    FiberContent numeric,\n" +
+                "    SugarContent numeric,\n" +
+                "    ProteinContent numeric,\n" +
+                "    CONSTRAINT recipe_nutrition_composite_not_null CHECK (Calories IS NOT NULL OR FatContent IS NOT NULL OR SaturatedFatContent IS NOT NULL OR CholesterolContent IS NOT NULL OR SodiumContent IS NOT NULL OR CarbohydrateContent IS NOT NULL OR FiberContent IS NOT NULL OR SugarContent IS NOT NULL OR ProteinContent IS NOT NULL),\n" +  // 复合非空约束
                 "    foreign key (RecipeId) references RECIPES(RecipeId)\n" +
                 ");";
         String sql9 = "create table RECIPE_DESCRIPTIONS(\n" +
-                "    RecipeId integer primary key ,\n" +
-                "    Description varchar ,\n" +
-                "    RecipeServings integer  ,\n" +
-                "    RecipeYields numeric  ,\n" +
-                "    RecipeCategory varchar  ,\n" +
-                "    DataPublished varchar  ,\n" +
-                "    AggregatedRating numeric ,\n" +
-                "    ReviewCount numeric ,\n" +
+                "    RecipeId integer primary key,\n" +
+                "    Description varchar,\n" +
+                "    RecipeServings integer,\n" +
+                "    RecipeYields numeric,\n" +
+                "    RecipeCategory varchar,\n" +
+                "    DataPublished varchar,\n" +
+                "    AggregatedRating numeric,\n" +
+                "    ReviewCount numeric,\n" +
+                "    CONSTRAINT recipe_descriptions_composite_not_null CHECK (Description IS NOT NULL OR RecipeServings IS NOT NULL OR RecipeYields IS NOT NULL OR RecipeCategory IS NOT NULL OR DataPublished IS NOT NULL OR AggregatedRating IS NOT NULL OR ReviewCount IS NOT NULL),\n" +  // 复合非空约束
                 "    foreign key (RecipeId) references RECIPES(RecipeId)\n" +
                 ");";
         String sql10 = "create table RECIPE_INSTRUCTIONS(\n" +
-                "    RecipeId integer ,\n" +
+                "    RecipeId integer,\n" +
                 "    Step integer,\n" +
-                "    RecipeInstrutions varchar  ,\n" +
+                "    RecipeInstrutions varchar,\n" +
                 "    foreign key (RecipeId) references RECIPES(RecipeId),\n" +
-                "    primary key (RecipeId,Step)\n" +
+                "    primary key (RecipeId, Step)\n" +
                 ");";
         String sql11 = "create table RECIPE_TIMES(\n" +
-                "    RecipeId integer primary key ,\n" +
-                "    RecipeId integer ,\n" +
-                "    CookTime varchar  ,\n" +
-                "    PrepTime varchar  ,\n" +
-                "    TotalTime varchar  ,\n" +
-                "    foreign key (RecipeId) references RECIPES(RecipeId)\n" +
-                "    foreign key (RecipeId) references RECIPES(RecipeId)  ,\n" +
-                "primary key (RecipeId,TotalTime)\n" +
+                "    RecipeId integer,\n" +
+                "    CookTime varchar,\n" +
+                "    PrepTime varchar,\n" +
+                "    TotalTime varchar,\n" +
+                "    foreign key (RecipeId) references RECIPES(RecipeId),\n" +
+                "    primary key (RecipeId, TotalTime)\n" +
                 ");";
         String sql12 = "create table REVIEWS(\n" +
-                "    ReviewId integer primary key ,\n" +
+                "    ReviewId integer primary key,\n" +
                 "    RecipeId integer ,\n" +
-                "    AuthorId integer ,\n" +
-                "    AuthorName varchar,\n" +
-                "    Rating numeric  ,\n" +
-                "    Review varchar ,\n" +
-                "    DataSubmitted varchar  ,\n" +
-                "    DataModified varchar  ,\n" +
+                "    Rating numeric,\n" +
+                "    Review varchar,\n" +
+                "    DataSubmitted varchar,\n" +
+                "    DataModified varchar,\n" +
                 "    foreign key (RecipeId) references RECIPES(RecipeId),\n" +
-                "    foreign key (AuthorId) references USERS(AuthorId)\n" +
+                "    CONSTRAINT review_notnull_check CHECK(RecipeId IS NOT NULL OR Rating IS NOT NULL OR Review IS NOT NULL OR DataSubmitted IS NOT NULL OR DataModified IS NOT NULL) "+
                 ");";
         String sql13 = "create table USER_LIKES_REVIEWS(\n" +
-                "    ReviewId integer ,\n" +
-                "    LikeReviewAuthor integer ,\n" +
+                "    ReviewId integer,\n" +
+                "    LikeReviewAuthor integer,\n" +
                 "    foreign key (ReviewId) references REVIEWS(ReviewId) deferrable initially deferred,\n" +
-                "    foreign key (LikeReviewAuthor) references  USERS(AuthorId),\n" +
-                "    primary key (ReviewId,LikeReviewAuthor)\n" +
+                "    foreign key (LikeReviewAuthor) references USERS(AuthorId),\n" +
+                "    primary key (ReviewId, LikeReviewAuthor)\n" +
                 ");";
+
         try {
             Statement stmt = con.createStatement();
             stmt.executeUpdate(sql1);
@@ -978,8 +976,9 @@ public class OurLoader2 {
             stmt.executeUpdate(sql12);
             stmt.executeUpdate(sql13);
             con.commit();
-        } catch (Exception e){
+        } catch (Exception e) {
             System.out.println("create表格时失败");
+            e.printStackTrace();
         }
     }
     private static void droptables(){

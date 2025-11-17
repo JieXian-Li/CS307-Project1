@@ -84,6 +84,7 @@ public class MysqlLoader {
                 int age = -1;
                 int f1 = -1;
                 int f2 = -1;
+
                 String[] followersId = new String[1];
                 followersId[0] = "null";
                 String[] followingsId = new String[1];
@@ -112,6 +113,7 @@ public class MysqlLoader {
                     String substring = sb.substring(index + 4, index2);
                     sb.delete(index, index2 + 3);
                     followersId = substring.split(",");
+                    f1 = followersId.length;
                     cha--;
                 } else {
                     f1 = 0;
@@ -123,6 +125,7 @@ public class MysqlLoader {
                     String substring = sb.substring(index + 4, index2);
                     sb.delete(index, index2 + 2);
                     followingsId = substring.split(",");
+                    f2 = followingsId.length;
                     cha--;
                 } else {
                     f2 = 0;
@@ -251,17 +254,15 @@ public class MysqlLoader {
                     i++;
                     strHolder = "";
                     String s = line;
-                    if (s.substring(s.length()-3).equals("\"\"\"")){
-                        int index0 = s.lastIndexOf(",\"\"\"");
-                        String substring = s.substring(index0+4,s.length()-3);
+                    s = s.replace("\"\"","");
+                    if (s.substring(s.length()-1).equals("\"")){
+                        int index0 = s.lastIndexOf(",\"");
+                        String substring = s.substring(index0+2,s.length()-1);
                         Likes = substring.split(",");
                     }
                     StringBuilder sb = new StringBuilder(s);
                     String[] s1 = sb.toString().split(",");
                     reviewId = Integer.parseInt(s1[0]);
-                    if (reviewId>0 && seen[reviewId]==0){
-                        seen[reviewId] = 1;
-                    } else continue;
                     recipeId = returnInt(s1[1]);
                     AuthorId = Integer.parseInt(s1[2]);
                     int cha = 0;
@@ -403,9 +404,10 @@ public class MysqlLoader {
                     i++;
                     strHolder = "";
                     String s = line;
-                    if (s.substring(s.length()-3).equals("\"\"\"")){
-                        int index0 = s.lastIndexOf(",\"\"\"");
-                        String substring = s.substring(index0+4,s.length()-3);
+                    s=s.replace("\"\"","");
+                    if (s.substring(s.length()-1).equals("\"")){
+                        int index0 = s.lastIndexOf(",\"");
+                        String substring = s.substring(index0+2,s.length()-1);
                         FavoriteUsers = substring.split(",");
                     }
                     StringBuilder sb = new StringBuilder(s);
@@ -415,9 +417,6 @@ public class MysqlLoader {
                     int cha3 = 0;
                     int cha4 = 0;
                     RecipeId = Integer.parseInt(s1[0]);
-                    if (RecipeId>0 && seen[RecipeId]==0){
-                        seen[RecipeId]++;
-                    } else continue;
                     if (s1[1].contains("\"")){
                         int index = sb.indexOf(",\"");
                         int index2 = sb.indexOf("\",",index+2);
@@ -432,7 +431,7 @@ public class MysqlLoader {
                     CookTime = s1[4+cha1];
                     PrepTime = s1[5+cha1];
                     TotalTime = s1[6+cha1];
-                    if (CookTime.isEmpty()){
+                    if (CookTime.isEmpty()&&!PrepTime.isEmpty()&&!TotalTime.isEmpty()){
                         CookTime = subtract(PrepTime,TotalTime);
                     }
                     DatePublished =s1[7+cha1];
@@ -455,12 +454,12 @@ public class MysqlLoader {
                         sb.delete(index , index2 + 2);
                         Keywords =  gouzao(Keywords,substring);
                         cha3 = -1;
-                    } else if (s1[10 + cha1 + cha2].contains("\"\"\"")) {
-                        int index = sb.indexOf(",\"\"\"");
-                        int index2 = sb.indexOf("\"\"\",",index+4);
-                        String substring = sb.substring(index + 4, index2);
-                        sb.delete(index , index2 + 3);
-                        Keywords =  gouzao(Keywords,substring);
+                    } else if (s1[10 + cha1 + cha2].contains("\"")) {
+                        int index = sb.indexOf(",\"");
+                        int index2 = sb.indexOf("\",",index+2);
+                        String substring = sb.substring(index+2,index2);
+                        sb.delete(index,index2+1);
+                        Keywords[0] = substring;
                         cha3 = -1;
                     }
                     s1 = sb.toString().split(",");
@@ -471,12 +470,12 @@ public class MysqlLoader {
                         sb.delete(index , index2 + 2);
                         Ingredients = gouzao(Ingredients,substring);
                         cha4 = -1;
-                    } else if (s1[11 + cha1 + cha2+cha3].contains("\"\"\"")) {
-                        int index = sb.indexOf(",\"\"\"");
-                        int index2 = sb.indexOf("\"\"\",",index+4);
-                        String substring = sb.substring(index + 4, index2);
-                        sb.delete(index , index2 + 3);
-                        Ingredients = gouzao(Ingredients,substring);
+                    } else if (s1[11 + cha1 + cha2+cha3].contains("\"")) {
+                        int index = sb.indexOf(",\"");
+                        int index2 = sb.indexOf("\",",index+2);
+                        String substring = sb.substring(index+2,index2);
+                        sb.delete(index,index2+1);
+                        Ingredients[0] =substring;
                         cha4 = -1;
                     }
                     int cha = cha1+cha2+cha3+cha4;
@@ -500,12 +499,12 @@ public class MysqlLoader {
                         String substring = sb.substring(index + 4, index2);
                         sb.delete(index , index2 +2);
                         RecipeInstructions = gouzao(RecipeInstructions,substring);
-                    } else if (s1[25+cha].contains("\"\"\"")) {
-                        int index = sb.indexOf(",\"\"\"");
-                        int index2 = sb.indexOf("\"\"\",",index+4);
-                        String substring = sb.substring(index + 4, index2);
-                        sb.delete(index , index2 + 3);
-                        RecipeInstructions = gouzao(RecipeInstructions,substring);
+                    } else if (s1[25+cha].contains("\"")) {
+                        int index = sb.indexOf(",\"");
+                        int index2 = sb.indexOf("\",",index+2);
+                        String substring = sb.substring(index+2,index2);
+                        sb.delete(index,index2+1);
+                        RecipeInstructions[0] = substring;
                     }
                     lastRecipeId = RecipeId;
                     recipeSQL(RecipeId,Name,AuthorId,AuthorName,CookTime,PrepTime,TotalTime,DatePublished,Description, RecipeCategory,AggregatedRating,ReviewCount,Content,RecipeServings,RecipeYield,Keywords,Ingredients, RecipeInstructions,FavoriteUsers);
@@ -640,7 +639,7 @@ public class MysqlLoader {
             instruction = con.prepareStatement(sql10);
             String sql11 = "insert into RECIPE_TIMES(RecipeId, CookTime, PrepTime, TotalTime) values(?,?,?,?);";
             times = con.prepareStatement(sql11);
-            String sql12 = "insert into REVIEWS(ReviewId, RecipeId, AuthorId, Rating, Review, DataSubmitted, DataModified)  values (?,?,?,?,?,?,?);";
+            String sql12 = "insert into REVIEWS(ReviewId, RecipeId,  Rating, Review, DataSubmitted, DataModified)  values (?,?,?,?,?,?);";
             reviews = con.prepareStatement(sql12);
             String sql13 = "insert into USER_LIKES_REVIEWS(ReviewId, LikeReviewAuthor) values (?,?);";
             likesreviews = con.prepareStatement(sql13);
@@ -701,14 +700,7 @@ public class MysqlLoader {
         }
     }
     private static String[] gouzao(String[] s1,String substring){
-        if (substring.indexOf("\"\", \"\"")<0) {
-            s1 = new String[1];
-            s1[0] = substring;
-        } else {
-            s1 = substring.split("\"\", \"\"");
-            s1[0] = s1[0].substring(2, s1[0].length());
-            s1[s1.length - 1] = s1[s1.length - 1].substring(0, s1[s1.length - 1].length() - 2);
-        }
+        s1 = substring.split(", ");
         return s1;
     }
     private static void fillreviews(int ReviewId,int RecipeId,int AuthorId,String AuthorName,int Rating,String Review,String DataSubmitted,String DataModified){
@@ -717,11 +709,10 @@ public class MysqlLoader {
                 reviewscount++;
                 reviews.setInt(1,ReviewId);
                 if (RecipeId!=-1) reviews.setInt(2,RecipeId);else reviews.setNull(2,Types.INTEGER);
-                if (AuthorId!=-1) reviews.setInt(3,AuthorId);else reviews.setNull(3,Types.INTEGER);
-                if (Rating!=-1) reviews.setInt(4,Rating);else reviews.setNull(5,Types.INTEGER);
-                if (!Review.isEmpty()) reviews.setString(5,Review);else reviews.setNull(6,Types.VARCHAR);
-                if (!DataSubmitted.isEmpty()) reviews.setString(6,DataSubmitted);else reviews.setNull(7,Types.VARCHAR);
-                if (!DataModified.isEmpty()) reviews.setString(7,DataModified);else reviews.setNull(8,Types.VARCHAR);
+                if (Rating!=-1) reviews.setInt(3,Rating);else reviews.setNull(3,Types.INTEGER);
+                if (!Review.isEmpty()) reviews.setString(4,Review);else reviews.setNull(4,Types.VARCHAR);
+                if (!DataSubmitted.isEmpty()) reviews.setString(5,DataSubmitted);else reviews.setNull(5,Types.VARCHAR);
+                if (!DataModified.isEmpty()) reviews.setString(6,DataModified);else reviews.setNull(6,Types.VARCHAR);
                 reviews.addBatch();
             }
         } catch (Exception e){
@@ -914,7 +905,8 @@ public class MysqlLoader {
                 "    Gender TEXT,\n" +
                 "    Age INT CHECK (Age >= 0),\n" +
                 "    Followers INT,\n" +
-                "    Following INT\n" +
+                "    Following INT,\n" +
+                "    CONSTRAINT users_composite_not_null CHECK (AuthorName IS NOT NULL OR Gender IS NOT NULL OR Age IS NOT NULL OR Followers IS NOT NULL OR Following IS NOT NULL)\n"+
                 ") ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;";
 
         String sql2 = "CREATE TABLE USER_FOllOWING(\n" +
@@ -975,6 +967,7 @@ public class MysqlLoader {
                 "    FiberContent DECIMAL(10,2),\n" +
                 "    SugarContent DECIMAL(10,2),\n" +
                 "    ProteinContent DECIMAL(10,2),\n" +
+                "    CONSTRAINT recipe_nutrition_composite_not_null CHECK (Calories IS NOT NULL OR FatContent IS NOT NULL OR SaturatedFatContent IS NOT NULL OR CholesterolContent IS NOT NULL OR SodiumContent IS NOT NULL OR CarbohydrateContent IS NOT NULL OR FiberContent IS NOT NULL OR SugarContent IS NOT NULL OR ProteinContent IS NOT NULL),\n"+
                 "    FOREIGN KEY (RecipeId) REFERENCES RECIPES(RecipeId)\n" +
                 ") ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;";
 
@@ -987,6 +980,7 @@ public class MysqlLoader {
                 "    DataPublished TEXT,\n" +
                 "    AggregatedRating DECIMAL(10,2),\n" +
                 "    ReviewCount INT,\n" +
+                "    CONSTRAINT recipe_descriptions_composite_not_null CHECK (Description IS NOT NULL OR RecipeServings IS NOT NULL OR RecipeYields IS NOT NULL OR RecipeCategory IS NOT NULL OR DataPublished IS NOT NULL OR AggregatedRating IS NOT NULL OR ReviewCount IS NOT NULL),\n" +
                 "    FOREIGN KEY (RecipeId) REFERENCES RECIPES(RecipeId)\n" +
                 ") ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;";
 
@@ -998,24 +992,24 @@ public class MysqlLoader {
                 "    PRIMARY KEY (RecipeId, Step)\n" +
                 ") ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;";
 
-        String sql11 = "CREATE TABLE RECIPE_TIMES(\n" +
-                "    RecipeId INT PRIMARY KEY,\n" +
-                "    CookTime TEXT,\n" +
-                "    PrepTime TEXT,\n" +
-                "    TotalTime TEXT,\n" +
-                "    FOREIGN KEY (RecipeId) REFERENCES RECIPES(RecipeId)\n" +
-                ") ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;";
+        String sql11 = "CREATE TABLE RECIPE_TIMES (\n" +
+                "       RecipeId INT,\n" +
+                "       CookTime VARCHAR(50),\n" +
+                "       PrepTime VARCHAR(50),\n" +
+                "       TotalTime VARCHAR(50),\n" +
+                "       PRIMARY KEY (RecipeId, TotalTime),\n" +
+                "       FOREIGN KEY (RecipeId) REFERENCES RECIPES(RecipeId)\n" +
+                " ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;";
 
         String sql12 = "CREATE TABLE REVIEWS(\n" +
                 "    ReviewId INT PRIMARY KEY,\n" +
                 "    RecipeId INT,\n" +
-                "    AuthorId INT,\n" +
                 "    Rating DECIMAL(10,2),\n" +
                 "    Review TEXT,\n" +
                 "    DataSubmitted TEXT,\n" +
                 "    DataModified TEXT,\n" +
-                "    FOREIGN KEY (RecipeId) REFERENCES RECIPES(RecipeId),\n" +
-                "    FOREIGN KEY (AuthorId) REFERENCES USERS(AuthorId)\n" +
+                "    CONSTRAINT review_notnull_check CHECK(RecipeId IS NOT NULL OR Rating IS NOT NULL OR Review IS NOT NULL OR DataSubmitted IS NOT NULL OR DataModified IS NOT NULL) ,"+
+                "    FOREIGN KEY (RecipeId) REFERENCES RECIPES(RecipeId)\n" +
                 ") ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;";
 
         String sql13 = "CREATE TABLE USER_LIKES_REVIEWS(\n" +

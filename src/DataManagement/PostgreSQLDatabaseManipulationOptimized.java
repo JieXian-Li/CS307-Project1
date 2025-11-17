@@ -14,7 +14,7 @@ public class PostgreSQLDatabaseManipulationOptimized implements DataManipulation
 
     // 优化的连接参数////
     public PostgreSQLDatabaseManipulationOptimized() {
-        this.url = "jdbc:postgresql://localhost:5432/postgres" +
+        this.url = "jdbc:postgresql://localhost:5432/lab" +
                 "?connectTimeout=5000" +
                 "&socketTimeout=30000" +
                 "&tcpKeepAlive=true" +
@@ -131,9 +131,9 @@ public class PostgreSQLDatabaseManipulationOptimized implements DataManipulation
                     boolean result = rs.next();
                     long endTime = System.currentTimeMillis();
 
-                    if (endTime - startTime > 50) {
-                        System.out.println("⚠️ 查询较慢: " + (endTime - startTime) + "ms");
-                    }
+//                    if (endTime - startTime > 50) {
+//                        System.out.println("⚠️ 查询较慢: " + (endTime - startTime) + "ms");
+//                    }
 
                     return result;
                 }
@@ -234,7 +234,7 @@ public class PostgreSQLDatabaseManipulationOptimized implements DataManipulation
                 }
 
                 conn.commit();
-                System.out.println("✅ PostgreSQL 用户数据插入成功！用户ID: " + authorId);
+//                System.out.println("✅ PostgreSQL 用户数据插入成功！用户ID: " + authorId);
                 return 1;
 
             } catch (SQLException e) {
@@ -275,9 +275,9 @@ public class PostgreSQLDatabaseManipulationOptimized implements DataManipulation
                 long endTime = System.currentTimeMillis();
                 long duration = endTime - startTime;
 
-                if (duration > 100) {
-                    System.out.println("⚠️ 更新操作较慢: " + duration + "ms");
-                }
+//                if (duration > 100) {
+//                    System.out.println("⚠️ 更新操作较慢: " + duration + "ms");
+//                }
 
                 return result;
             }
@@ -325,9 +325,9 @@ public class PostgreSQLDatabaseManipulationOptimized implements DataManipulation
             conn.commit();
 
             if (userDeleted > 0) {
-                System.out.println("✅ PostgreSQL 用户删除成功！ID: " + userId);
+
             } else {
-                System.out.println("⚠️ PostgreSQL 用户不存在，ID: " + userId);
+
             }
 
             return userDeleted > 0;

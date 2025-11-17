@@ -9,7 +9,7 @@ public class PostgreSqlDatabaseManipulation implements DataManipulation {
     private ResultSet resultSet;
 
     private String host = "localhost";
-    private String dbname = "postgres";
+    private String dbname = "lab";
     private String user = "test";
     private String pwd = "123456";
     private String port = "5432";
@@ -22,7 +22,7 @@ public class PostgreSqlDatabaseManipulation implements DataManipulation {
             // 添加连接参数优化并发
             url += "?connectTimeout=30&socketTimeout=60&tcpKeepAlive=true";
 
-            System.out.println("🔗 创建新的数据库连接");
+
             return DriverManager.getConnection(url, user, pwd);
 
         } catch (Exception e) {
@@ -108,7 +108,7 @@ public class PostgreSqlDatabaseManipulation implements DataManipulation {
                 pstmt1.setInt(6, following);
 
                 result = pstmt1.executeUpdate();
-                System.out.println("✅ 插入用户主表成功，影响行数: " + result);
+
             }
 
             // 2. 插入关注关系 (该用户关注的人)
@@ -137,7 +137,7 @@ public class PostgreSqlDatabaseManipulation implements DataManipulation {
 
             // 提交事务
             conn.commit();
-            System.out.println(" 所有用户数据插入成功！用户ID: " + authorId);
+
             result = 1;
 
         } catch (SQLException e) {
@@ -210,7 +210,7 @@ public class PostgreSqlDatabaseManipulation implements DataManipulation {
             result = (rowsAffected > 0);
 
             if (result) {
-                System.out.println("评价评分更新成功！评价ID: " + reviewId + ", 新评分: " + newRating);
+
             } else {
                 System.out.println("未找到评价ID: " + reviewId);
             }
@@ -242,7 +242,7 @@ public class PostgreSqlDatabaseManipulation implements DataManipulation {
             int authorId = Integer.parseInt(userId);
             // 1. 先检查用户是否存在
             if (!userExists(authorId,conn)) {
-                System.out.println(" 用户不存在，ID: " + userId);
+//                System.out.println(" 用户不存在，ID: " + userId);
                 return false;
             }
 
@@ -260,13 +260,13 @@ public class PostgreSqlDatabaseManipulation implements DataManipulation {
 
             result = (userDeleted > 0);
 
-            if (result) {
-                System.out.println(" 用户删除成功！");
-                System.out.println("   用户ID: " + userId);
-                System.out.println("   删除关注关系: " + followingDeleted + " 条");
-                System.out.println("   删除粉丝关系: " + followersDeleted + " 条");
-                System.out.println("   删除用户记录: " + userDeleted + " 条");
-            }
+//            if (result) {
+//                System.out.println(" 用户删除成功！");
+//                System.out.println("   用户ID: " + userId);
+//                System.out.println("   删除关注关系: " + followingDeleted + " 条");
+//                System.out.println("   删除粉丝关系: " + followersDeleted + " 条");
+//                System.out.println("   删除用户记录: " + userDeleted + " 条");
+//            }
 
         } catch (SQLException e) {
             // 回滚事务

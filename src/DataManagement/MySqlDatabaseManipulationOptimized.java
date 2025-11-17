@@ -173,7 +173,7 @@ public class MySqlDatabaseManipulationOptimized implements DataManipulation {
                 }
 
                 conn.commit();
-                System.out.println("✅ 所有用户数据插入成功！用户ID: " + authorId);
+//                System.out.println("✅ 所有用户数据插入成功！用户ID: " + authorId);
                 return 1;
 
             } catch (SQLException e) {
@@ -208,11 +208,11 @@ public class MySqlDatabaseManipulationOptimized implements DataManipulation {
                 int rowsAffected = pstmt.executeUpdate();
                 boolean result = rowsAffected > 0;
 
-                if (result) {
-                    System.out.println("✅ 评价评分更新成功！评价ID: " + reviewId + ", 新评分: " + newRating);
-                } else {
-                    System.out.println("⚠️ 未找到评价ID: " + reviewId);
-                }
+//                if (result) {
+//                    System.out.println("✅ 评价评分更新成功！评价ID: " + reviewId + ", 新评分: " + newRating);
+//                } else {
+//                    System.out.println("⚠️ 未找到评价ID: " + reviewId);
+//                }
                 return result;
             }
         } catch (SQLException e) {
@@ -271,11 +271,11 @@ public class MySqlDatabaseManipulationOptimized implements DataManipulation {
             conn.commit();
 
             if (userDeleted > 0) {
-                System.out.println("✅ 用户删除成功！");
-                System.out.println("   用户ID: " + userId);
-                System.out.println("   删除关注关系: " + followingDeleted + " 条");
-                System.out.println("   删除粉丝关系: " + followersDeleted + " 条");
-                System.out.println("   删除用户记录: " + userDeleted + " 条");
+//                System.out.println("✅ 用户删除成功！");
+//                System.out.println("   用户ID: " + userId);
+//                System.out.println("   删除关注关系: " + followingDeleted + " 条");
+//                System.out.println("   删除粉丝关系: " + followersDeleted + " 条");
+//                System.out.println("   删除用户记录: " + userDeleted + " 条");
                 return true;
             }
             return false;
